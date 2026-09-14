@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MarineTeknik Invoice Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#072a4a">
+  <link rel="icon" href="favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -252,11 +256,13 @@
     .btn-cancel:hover { border-color: var(--navy-700); color: var(--navy-700); }
     .btn-export { padding: 9px 20px; background: linear-gradient(120deg, var(--navy-800), var(--navy-700)); color: white; border: none; border-radius: 999px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-size: 13px; }
     .btn-export:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 50%, var(--navy-700) 100%); padding: 20px; }
-    .login-card { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 40px 36px; width: 100%; max-width: 380px; box-sizing: border-box; }
-    .login-brand { text-align: center; margin-bottom: 28px; }
-    .login-brand h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 700; color: var(--navy-900); margin-bottom: 4px; }
-    .login-brand p { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; color: var(--ink-muted); }
+    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(4,20,38,0.78) 0%, rgba(7,42,74,0.72) 45%, rgba(7,42,74,0.55) 100%), url('login-hero.jpg'); background-size: cover; background-position: center; }
+    .login-card { background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); width: 100%; max-width: 400px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
+    .login-card-body { padding: 40px 36px 36px; }
+    .login-brand { text-align: center; margin-bottom: 26px; }
+    .login-brand img { height: 76px; margin-bottom: 10px; }
+    .login-brand h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; color: var(--navy-900); margin-bottom: 4px; }
+    .login-brand p { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; color: var(--ink-muted); }
     .login-field { margin-bottom: 16px; }
     .login-field label { display: block; font-size: 11px; font-weight: 700; color: var(--navy-800); margin-bottom: 6px; }
     .login-field input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 14px; font-family: inherit; outline: none; box-sizing: border-box; background: var(--bg); transition: border-color 0.15s ease; }
@@ -280,55 +286,66 @@
 <body>
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
-      <div class="login-brand">
-        <h1>⚓ MarineTeknik</h1>
-        <p>Project Invoice Tracker</p>
+      <div class="login-card-body">
+        <div class="login-brand">
+          <img src="logo.png" alt="MarineTeknik">
+          <h1>Project Analyst</h1>
+          <p>Finance Team Access</p>
+        </div>
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+          <div class="login-field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" autocomplete="username" required placeholder="you@marineteknik.com" autofocus>
+          </div>
+          <div class="login-field">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••">
+          </div>
+          <div id="loginError" class="login-error" style="display:none;"></div>
+          <button type="submit" id="loginSubmitBtn" class="login-submit">Sign In</button>
+        </form>
+        <p class="login-footnote">Access is by invitation only. Contact your administrator if you need an account.<br><a href="#" onclick="handleForgotPassword(event)" style="color:var(--navy-700);font-weight:600;">Forgot password?</a></p>
       </div>
-      <form id="loginForm" onsubmit="handleLoginSubmit(event)">
-        <div class="login-field">
-          <label for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" autocomplete="username" required placeholder="you@marineteknik.com" autofocus>
-        </div>
-        <div class="login-field">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••">
-        </div>
-        <div id="loginError" class="login-error" style="display:none;"></div>
-        <button type="submit" id="loginSubmitBtn" class="login-submit">Sign In</button>
-      </form>
-      <p class="login-footnote">Access is by invitation only. Contact your administrator if you need an account.<br><a href="#" onclick="handleForgotPassword(event)" style="color:var(--navy-700);font-weight:600;">Forgot password?</a></p>
     </div>
   </div>
 
   <div id="setPasswordScreen" class="login-screen" style="display:none;">
     <div class="login-card">
-      <div class="login-brand">
-        <h1>⚓ MarineTeknik</h1>
-        <p>Set Your Password</p>
+      <div class="login-card-body">
+        <div class="login-brand">
+          <img src="logo.png" alt="MarineTeknik">
+          <h1>Set Your Password</h1>
+          <p>One-time setup</p>
+        </div>
+        <form id="setPasswordForm" onsubmit="handleSetPasswordSubmit(event)">
+          <div class="login-field">
+            <label for="newPasswordInput">New Password</label>
+            <input type="password" id="newPasswordInput" autocomplete="new-password" required placeholder="At least 8 characters" minlength="8" autofocus>
+          </div>
+          <div class="login-field">
+            <label for="confirmPasswordInput">Confirm Password</label>
+            <input type="password" id="confirmPasswordInput" autocomplete="new-password" required placeholder="Re-enter password" minlength="8">
+          </div>
+          <div id="setPasswordError" class="login-error" style="display:none;"></div>
+          <button type="submit" id="setPasswordSubmitBtn" class="login-submit">Set Password &amp; Continue</button>
+        </form>
+        <p class="login-footnote">This link was sent to invite you or reset your password. Choose a password to finish setting up your account.</p>
       </div>
-      <form id="setPasswordForm" onsubmit="handleSetPasswordSubmit(event)">
-        <div class="login-field">
-          <label for="newPasswordInput">New Password</label>
-          <input type="password" id="newPasswordInput" autocomplete="new-password" required placeholder="At least 8 characters" minlength="8" autofocus>
-        </div>
-        <div class="login-field">
-          <label for="confirmPasswordInput">Confirm Password</label>
-          <input type="password" id="confirmPasswordInput" autocomplete="new-password" required placeholder="Re-enter password" minlength="8">
-        </div>
-        <div id="setPasswordError" class="login-error" style="display:none;"></div>
-        <button type="submit" id="setPasswordSubmitBtn" class="login-submit">Set Password &amp; Continue</button>
-      </form>
-      <p class="login-footnote">This link was sent to invite you or reset your password. Choose a password to finish setting up your account.</p>
     </div>
   </div>
 
   <div id="appShell" style="display:none;">
  <div class="header">
   <div class="header-content">
-    <div class="header-left">
-      <h1>⚓ MarineTeknik</h1>
-      <p>Project Invoice Tracker</p>
-      <p style="font-size: 11px; opacity: 0.7; margin-top: 8px; text-transform:none; letter-spacing:normal; font-weight:400;">Last Updated: <span id="lastUpdated">—</span></p>
+    <div class="header-left" style="display:flex;align-items:center;gap:12px;">
+      <div style="background:#fff;border-radius:9px;padding:5px 8px;display:flex;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.2);flex-shrink:0;">
+        <img src="logo.png" alt="MarineTeknik" style="height:30px;display:block;">
+      </div>
+      <div>
+        <h1 style="margin-bottom:0;">MarineTeknik</h1>
+        <p>Project Invoice Tracker</p>
+        <p style="font-size: 11px; opacity: 0.7; margin-top: 8px; text-transform:none; letter-spacing:normal; font-weight:400;">Last Updated: <span id="lastUpdated">—</span></p>
+      </div>
     </div>
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:10px;margin-right:6px;">
@@ -4718,6 +4735,19 @@ Thank you in advance.</textarea>
     }
 
     window.addEventListener('load', initApp);
+
+    // Registers the service worker so Chrome/Edge offer the desktop
+    // "Install" option. Silently does nothing on browsers that don't
+    // support it (e.g. if opened as a plain file), or if it's served
+    // over http instead of https (service workers require a secure
+    // origin — this is expected to fail harmlessly in that case).
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => {
+          console.log('Service worker registration skipped:', err.message);
+        });
+      });
+    }
 
     function openEmailTemplateModal() {
       document.getElementById('emailTemplateModal').classList.add('active');
