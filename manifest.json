@@ -1,6 +1,6 @@
 {
-  "name": "MarineTeknik Project Invoice Tracker",
-  "short_name": "MT Tracker",
+  "name": "MarineTeknik Project Analyst",
+  "short_name": "Project Analyst",
   "description": "Project invoice tracking, scheduling, and payment terms for MarineTeknik finance.",
   "start_url": "./index.html",
   "scope": "./",
