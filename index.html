@@ -6,8 +6,8 @@
   <title>MarineTeknik Invoice Tracker</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#072a4a">
-  <link rel="icon" href="favicon-32.png" type="image/png">
-  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="assets/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -256,7 +256,7 @@
     .btn-cancel:hover { border-color: var(--navy-700); color: var(--navy-700); }
     .btn-export { padding: 9px 20px; background: linear-gradient(120deg, var(--navy-800), var(--navy-700)); color: white; border: none; border-radius: 999px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-size: 13px; }
     .btn-export:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(4,20,38,0.78) 0%, rgba(7,42,74,0.72) 45%, rgba(7,42,74,0.55) 100%), url('login-hero.jpg'); background-size: cover; background-position: center; }
+    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(4,20,38,0.78) 0%, rgba(7,42,74,0.72) 45%, rgba(7,42,74,0.55) 100%), url('assets/login-hero.jpg'); background-size: cover; background-position: center; }
     .login-card { background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); width: 100%; max-width: 400px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
     .login-card-body { padding: 40px 36px 36px; }
     .login-brand { text-align: center; margin-bottom: 26px; }
@@ -288,8 +288,8 @@
     <div class="login-card">
       <div class="login-card-body">
         <div class="login-brand">
-          <img src="logo.png" alt="MarineTeknik">
-          <h1>Project Analyst</h1>
+          <img src="assets/logo.png" alt="MarineTeknik">
+          <h1>Project Invoice Tracker</h1>
           <p>Finance Team Access</p>
         </div>
         <form id="loginForm" onsubmit="handleLoginSubmit(event)">
@@ -313,7 +313,7 @@
     <div class="login-card">
       <div class="login-card-body">
         <div class="login-brand">
-          <img src="logo.png" alt="MarineTeknik">
+          <img src="assets/logo.png" alt="MarineTeknik">
           <h1>Set Your Password</h1>
           <p>One-time setup</p>
         </div>
@@ -339,7 +339,7 @@
   <div class="header-content">
     <div class="header-left" style="display:flex;align-items:center;gap:12px;">
       <div style="background:#fff;border-radius:9px;padding:5px 8px;display:flex;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.2);flex-shrink:0;">
-        <img src="logo.png" alt="MarineTeknik" style="height:30px;display:block;">
+        <img src="assets/logo.png" alt="MarineTeknik" style="height:30px;display:block;">
       </div>
       <div>
         <h1 style="margin-bottom:0;">MarineTeknik</h1>
