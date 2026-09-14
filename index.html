@@ -296,7 +296,29 @@
         <div id="loginError" class="login-error" style="display:none;"></div>
         <button type="submit" id="loginSubmitBtn" class="login-submit">Sign In</button>
       </form>
-      <p class="login-footnote">Access is by invitation only. Contact your administrator if you need an account.</p>
+      <p class="login-footnote">Access is by invitation only. Contact your administrator if you need an account.<br><a href="#" onclick="handleForgotPassword(event)" style="color:var(--navy-700);font-weight:600;">Forgot password?</a></p>
+    </div>
+  </div>
+
+  <div id="setPasswordScreen" class="login-screen" style="display:none;">
+    <div class="login-card">
+      <div class="login-brand">
+        <h1>⚓ MarineTeknik</h1>
+        <p>Set Your Password</p>
+      </div>
+      <form id="setPasswordForm" onsubmit="handleSetPasswordSubmit(event)">
+        <div class="login-field">
+          <label for="newPasswordInput">New Password</label>
+          <input type="password" id="newPasswordInput" autocomplete="new-password" required placeholder="At least 8 characters" minlength="8" autofocus>
+        </div>
+        <div class="login-field">
+          <label for="confirmPasswordInput">Confirm Password</label>
+          <input type="password" id="confirmPasswordInput" autocomplete="new-password" required placeholder="Re-enter password" minlength="8">
+        </div>
+        <div id="setPasswordError" class="login-error" style="display:none;"></div>
+        <button type="submit" id="setPasswordSubmitBtn" class="login-submit">Set Password &amp; Continue</button>
+      </form>
+      <p class="login-footnote">This link was sent to invite you or reset your password. Choose a password to finish setting up your account.</p>
     </div>
   </div>
 
@@ -1001,11 +1023,28 @@ Thank you in advance.</textarea>
 
     let dataLoadedForSession = false;
 
+    // Supabase delivers invite and password-reset links as a URL hash
+    // like #access_token=...&type=invite (or type=recovery). It signs
+    // the user in automatically on page load, but they still need to
+    // choose a password — this flag routes them to that screen instead
+    // of straight into the app. Captured immediately at script load,
+    // before anything else has a chance to touch the URL.
+    let pendingPasswordSetup = /type=invite|type=recovery/.test(window.location.hash || '');
+
     async function handleAuthChange(session) {
       const loginScreen = document.getElementById('loginScreen');
       const appShell = document.getElementById('appShell');
+      const setPasswordScreen = document.getElementById('setPasswordScreen');
+
+      if (session && session.user && pendingPasswordSetup) {
+        loginScreen.style.display = 'none';
+        appShell.style.display = 'none';
+        setPasswordScreen.style.display = 'flex';
+        return;
+      }
 
       if (session && session.user) {
+        setPasswordScreen.style.display = 'none';
         loginScreen.style.display = 'none';
         appShell.style.display = 'block';
 
@@ -1018,6 +1057,7 @@ Thank you in advance.</textarea>
           buildPMDropdown();
         }
       } else {
+        setPasswordScreen.style.display = 'none';
         dataLoadedForSession = false;
         appShell.style.display = 'none';
         loginScreen.style.display = 'flex';
@@ -1035,6 +1075,65 @@ Thank you in advance.</textarea>
       } catch (e) {
         console.error('Init error:', e);
         await handleAuthChange(null);
+      }
+    }
+
+    async function handleSetPasswordSubmit(event) {
+      event.preventDefault();
+      const pw1 = document.getElementById('newPasswordInput').value;
+      const pw2 = document.getElementById('confirmPasswordInput').value;
+      const errorEl = document.getElementById('setPasswordError');
+      const btn = document.getElementById('setPasswordSubmitBtn');
+
+      errorEl.style.display = 'none';
+
+      if (pw1.length < 8) {
+        errorEl.textContent = 'Password must be at least 8 characters.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (pw1 !== pw2) {
+        errorEl.textContent = 'Passwords do not match.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ password: pw1 });
+        if (error) throw error;
+
+        pendingPasswordSetup = false;
+        // Drop the invite/recovery token from the URL now that it's been
+        // used, so refreshing the page doesn't try to reuse it.
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        await handleAuthChange(session);
+        showToast('✓ Password set — welcome!');
+      } catch (e) {
+        console.error('Set password error:', e);
+        errorEl.textContent = e.message || 'Could not set your password. Please try again.';
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Set Password & Continue';
+      }
+    }
+
+    async function handleForgotPassword(event) {
+      event.preventDefault();
+      const email = prompt('Enter the email address on your account to receive a password reset link:');
+      if (!email) return;
+      try {
+        const redirectTo = window.location.href.split('#')[0].split('?')[0];
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (error) throw error;
+        showToast('✓ Check that email for a reset link');
+      } catch (e) {
+        console.error('Password reset error:', e);
+        showToast('Could not send reset email', 'error');
       }
     }
 
