@@ -256,6 +256,10 @@
     .btn-cancel:hover { border-color: var(--navy-700); color: var(--navy-700); }
     .btn-export { padding: 9px 20px; background: linear-gradient(120deg, var(--navy-800), var(--navy-700)); color: white; border: none; border-radius: 999px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-size: 13px; }
     .btn-export:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .app-loading-screen { position: fixed; inset: 0; z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 50%, var(--navy-700) 100%); transition: opacity 0.45s ease; }
+    .app-loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .app-loading-video { width: 220px; height: 220px; object-fit: contain; border-radius: 20px; }
+    .app-loading-label { margin-top: 14px; color: rgba(255,255,255,0.75); font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
     .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(4,20,38,0.78) 0%, rgba(7,42,74,0.72) 45%, rgba(7,42,74,0.55) 100%), url('assets/login-hero.jpg'); background-size: cover; background-position: center; }
     .login-card { background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); width: 100%; max-width: 400px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
     .login-card-body { padding: 40px 36px 36px; }
@@ -284,6 +288,12 @@
   </style>
 </head>
 <body>
+  <div id="appLoadingScreen" class="app-loading-screen">
+    <video class="app-loading-video" autoplay muted loop playsinline>
+      <source src="assets/loading.mp4" type="video/mp4">
+    </video>
+    <div class="app-loading-label">Loading…</div>
+  </div>
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-card-body">
@@ -1048,10 +1058,25 @@ Thank you in advance.</textarea>
     // before anything else has a chance to touch the URL.
     let pendingPasswordSetup = /type=invite|type=recovery/.test(window.location.hash || '');
 
+    // The launch splash (loading.mp4) only ever needs to disappear once —
+    // the very first time we know whether to show login, set-password, or
+    // the app itself. It should never reappear on later auth changes
+    // (e.g. signing out), so this flag gates it to a single fade-out.
+    let appLoadingHidden = false;
+    function hideAppLoadingScreen() {
+      if (appLoadingHidden) return;
+      appLoadingHidden = true;
+      const el = document.getElementById('appLoadingScreen');
+      if (!el) return;
+      el.classList.add('hidden');
+      setTimeout(() => { el.style.display = 'none'; }, 500);
+    }
+
     async function handleAuthChange(session) {
       const loginScreen = document.getElementById('loginScreen');
       const appShell = document.getElementById('appShell');
       const setPasswordScreen = document.getElementById('setPasswordScreen');
+      hideAppLoadingScreen();
 
       if (session && session.user && pendingPasswordSetup) {
         loginScreen.style.display = 'none';
