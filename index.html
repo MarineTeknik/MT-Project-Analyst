@@ -1062,14 +1062,25 @@ Thank you in advance.</textarea>
     // the very first time we know whether to show login, set-password, or
     // the app itself. It should never reappear on later auth changes
     // (e.g. signing out), so this flag gates it to a single fade-out.
+    //
+    // A fast (often near-instant) session check would otherwise make the
+    // splash flash by too quickly to actually see — enforcing a minimum
+    // display time is what makes this feel like a real app launch screen
+    // rather than a flicker.
+    const appLoadStartTime = Date.now();
+    const MIN_SPLASH_MS = 2200;
     let appLoadingHidden = false;
     function hideAppLoadingScreen() {
       if (appLoadingHidden) return;
       appLoadingHidden = true;
       const el = document.getElementById('appLoadingScreen');
       if (!el) return;
-      el.classList.add('hidden');
-      setTimeout(() => { el.style.display = 'none'; }, 500);
+      const elapsed = Date.now() - appLoadStartTime;
+      const remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
+      setTimeout(() => {
+        el.classList.add('hidden');
+        setTimeout(() => { el.style.display = 'none'; }, 500);
+      }, remaining);
     }
 
     async function handleAuthChange(session) {
