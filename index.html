@@ -528,7 +528,11 @@
             <button class="dropdown-btn" id="dashYearBtn" onclick="toggleDashboardYearDropdown()">All Years <span>▾</span></button>
             <div class="dropdown-menu" id="dashYearMenu"></div>
           </div>
-          <span style="font-size:12px;color:var(--ink-muted)">Tracks each project's next invoice date, straight from the Tracker.</span>
+          <div class="dropdown-wrapper">
+            <button class="dropdown-btn" id="dashStatusBtn" onclick="toggleDashboardStatusDropdown()">Open <span>▾</span></button>
+            <div class="dropdown-menu" id="dashStatusMenu"></div>
+          </div>
+          <span style="font-size:12px;color:var(--ink-muted)">Tracks each project's next invoice date, straight from the Tracker. Defaults to Open projects only.</span>
           <button class="btn btn-primary" style="margin-left:auto" onclick="generateCalendarPDF()">Export Calendar</button>
         </div>
       </div>
@@ -1065,6 +1069,7 @@ Thank you in advance.</textarea>
     let trackerStatusFilter = null; // null = all; 'open' | 'completed'
     let dashboardPM = null;
     let dashboardYear = null;
+    let dashboardStatusFilter = 'open'; // defaults to Open only; null = all, 'completed' also selectable
     let amountsFilter = 'all';
     let amountsInvoiceFilter = 'all';
     let amountsExcludeZeroRemaining = false;
@@ -2256,15 +2261,21 @@ Thank you in advance.</textarea>
       }).join('');
     }
 
+    // Shared by renderDashboard() and generateCalendarPDF() so the
+    // on-screen Invoice Scheduler and its PDF export always agree.
+    function matchesDashboardFilters(p) {
+      if (dashboardPM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
+      if (dashboardYear && getProjectYearFromCode(p['Project Code']) !== dashboardYear) return false;
+      if (dashboardStatusFilter && (p['Status'] || 'Open').toLowerCase() !== dashboardStatusFilter) return false;
+      return true;
+    }
+
     function renderDashboard() {
       buildDashboardPMDropdown();
       buildDashboardYearDropdown();
+      buildDashboardStatusDropdown();
 
-      const dashData = projects.filter(p => {
-        if (dashboardPM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
-        if (dashboardYear && getProjectYearFromCode(p['Project Code']) !== dashboardYear) return false;
-        return true;
-      });
+      const dashData = projects.filter(matchesDashboardFilters);
 
       const statusCounts = { 'OVERDUE': 0, 'DUE SOON': 0, 'Upcoming': 0, 'No Date': 0 };
       const pmValues = {};
@@ -2420,6 +2431,39 @@ Thank you in advance.</textarea>
 
     function toggleDashboardYearDropdown() {
       const menu = document.getElementById('dashYearMenu');
+      if (menu) menu.classList.toggle('active');
+    }
+
+    // Defaults to "Open" so completed projects — which don't need
+    // future invoices scheduled — stay out of the calendar unless
+    // someone deliberately asks to see them.
+    function buildDashboardStatusDropdown() {
+      const menu = document.getElementById('dashStatusMenu');
+      if (!menu) return;
+      const options = [
+        { key: null, label: 'All Statuses' },
+        { key: 'open', label: 'Open' },
+        { key: 'completed', label: 'Completed' }
+      ];
+      menu.innerHTML = options.map(o => `
+        <div class="dropdown-item ${dashboardStatusFilter === o.key ? 'selected' : ''}" onclick="selectDashboardStatus(${o.key ? `'${o.key}'` : 'null'})">
+          <span style="color:#b8902e">✓</span> ${o.label}
+        </div>
+      `).join('');
+    }
+
+    function selectDashboardStatus(key) {
+      dashboardStatusFilter = key;
+      const btn = document.getElementById('dashStatusBtn');
+      if (btn) btn.textContent = (key ? (key === 'open' ? 'Open' : 'Completed') : 'All Statuses') + ' ▾';
+      const menu = document.getElementById('dashStatusMenu');
+      if (menu) menu.classList.remove('active');
+      buildDashboardStatusDropdown();
+      renderDashboard();
+    }
+
+    function toggleDashboardStatusDropdown() {
+      const menu = document.getElementById('dashStatusMenu');
       if (menu) menu.classList.toggle('active');
     }
 
@@ -4085,15 +4129,12 @@ Thank you in advance.</textarea>
     function getDashboardFilterSummary() {
       const pmLabel = dashboardPM || 'All PMs';
       const yearLabel = dashboardYear ? String(dashboardYear) : 'All Years';
-      return `${pmLabel}  •  ${yearLabel}`;
+      const statusLabel = dashboardStatusFilter ? (dashboardStatusFilter === 'open' ? 'Open' : 'Completed') : 'All Statuses';
+      return `${pmLabel}  •  ${yearLabel}  •  ${statusLabel}`;
     }
 
     function generateCalendarPDF() {
-      const data = projects.filter(p => {
-        if (dashboardPM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
-        if (dashboardYear && getProjectYearFromCode(p['Project Code']) !== dashboardYear) return false;
-        return true;
-      });
+      const data = projects.filter(matchesDashboardFilters);
 
       // One entry per project, straight from Next Invoice Date — only
       // overdue / due soon / upcoming (a project with no date is skipped).
