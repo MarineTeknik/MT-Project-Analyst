@@ -193,7 +193,7 @@
     .gantt-outer { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
     .gantt-header-row { display: flex; position: sticky; top: 0; z-index: 3; background: var(--navy-800); }
     .gantt-label-cell { width: 210px; flex: 0 0 210px; padding: 8px 12px; font-size: 10.5px; box-sizing: border-box; border-bottom: 1px solid var(--border); border-right: 2px solid var(--navy-700); }
-    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; color: #eef1f4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
+    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; background: var(--navy-800); color: #eef1f4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
     .gantt-timeline-header { flex: 1; position: relative; min-height: 32px; }
     .gantt-month-label { position: absolute; top: 0; height: 32px; display: flex; align-items: center; padding-left: 6px; font-size: 9.5px; font-weight: 700; color: #eef1f4; border-left: 1px solid rgba(255, 255, 255, 0.15); box-sizing: border-box; white-space: nowrap; }
     .gantt-body { position: relative; }
@@ -2840,8 +2840,7 @@ Thank you in advance.</textarea>
       if (completedList) {
         const completed = dashData
           .filter(p => (p['Status'] || 'Open').toLowerCase() === 'completed')
-          .sort((a, b) => (b['Project Value'] || 0) - (a['Project Value'] || 0))
-          .slice(0, 8);
+          .sort((a, b) => (b['Project Value'] || 0) - (a['Project Value'] || 0));
         if (!completed.length) {
           completedList.innerHTML = '<div class="empty-text" style="padding:10px 0;">No completed projects</div>';
         } else {
@@ -2975,13 +2974,14 @@ Thank you in advance.</textarea>
         const color = pctColorHex(x.pct);
         const fillWidth = Math.min(100, Math.max(0, x.pct));
         const dateRange = `${formatDateObj(x.start)} – ${formatDateObj(x.end)}`;
-        const statusTag = x.status === 'completed' ? ' · ✓ Completed' : '';
+        const statusTag = x.status === 'completed' ? ' · Completed' : '';
         const tooltip = `${x.code} — ${dateRange} — ${x.pct.toFixed(0)}% invoiced — ${formatCurrency(x.value)}${statusTag}`;
+        const completedBadge = x.status === 'completed' ? '<span style="color:var(--upcoming);font-weight:800;margin-left:4px;" title="Completed">✓</span>' : '';
         return `
           <div class="gantt-row">
             <div class="gantt-label-cell">
-              <span class="gantt-code">${escapeHtml(x.code)}</span>
-              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}${statusTag}</span>
+              <span class="gantt-code">${escapeHtml(x.code)}${completedBadge}</span>
+              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}</span>
             </div>
             <div class="gantt-timeline-track" style="width:${timelineWidth}px;">
               ${gridlinesHtml}
