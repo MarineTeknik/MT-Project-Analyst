@@ -35,6 +35,7 @@
     .header-left p { font-size: 11.5px; opacity: 0.8; letter-spacing: 0.6px; text-transform: uppercase; font-weight: 600; color: #a9d4ff; }
     .header-right { display: flex; gap: 10px; }
     .btn { padding: 9px 18px; border: none; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 7px; letter-spacing: 0.1px; }
+    .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
     .btn-primary { background: linear-gradient(120deg, var(--brass) 0%, var(--brass-light) 100%); color: #3d2a00; }
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35); }
     .btn-secondary { background: rgba(255, 255, 255, 0.10); color: #eef1f4; border: 1px solid rgba(255, 255, 255, 0.2); }
@@ -192,22 +193,27 @@
     .issue-list-item .issue-meta { color: var(--ink-muted); font-size: 10px; font-weight: 500; }
     .gantt-outer { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
     .gantt-header-row { display: flex; position: sticky; top: 0; z-index: 3; background: var(--navy-800); }
-    .gantt-label-cell { width: 210px; flex: 0 0 210px; padding: 8px 12px; font-size: 10.5px; box-sizing: border-box; border-bottom: 1px solid var(--border); border-right: 2px solid var(--navy-700); }
-    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; color: #eef1f4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
+    .gantt-label-cell { width: 225px; flex: 0 0 225px; padding: 8px 12px; font-size: 10.5px; box-sizing: border-box; border-bottom: 1px solid var(--border); border-right: 2px solid var(--navy-700); }
+    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; background: var(--navy-800); color: #eef1f4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
     .gantt-timeline-header { flex: 1; position: relative; min-height: 32px; }
     .gantt-month-label { position: absolute; top: 0; height: 32px; display: flex; align-items: center; padding-left: 6px; font-size: 9.5px; font-weight: 700; color: #eef1f4; border-left: 1px solid rgba(255, 255, 255, 0.15); box-sizing: border-box; white-space: nowrap; }
+    .gantt-month-label.gantt-year-start { border-left: 1px solid rgba(255, 255, 255, 0.5); }
     .gantt-body { position: relative; }
     .gantt-row { display: flex; border-bottom: 1px solid var(--border); }
     .gantt-row:nth-child(odd) { background: #fbfbfc; }
     .gantt-row .gantt-label-cell { position: sticky; left: 0; z-index: 1; background: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
     .gantt-row .gantt-label-cell .gantt-code { font-weight: 700; color: var(--ink); font-size: 11px; }
     .gantt-row .gantt-label-cell .gantt-meta { color: var(--ink-muted); font-size: 9.5px; }
-    .gantt-timeline-track { flex: 1; position: relative; height: 40px; }
-    .gantt-gridline { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
-    .gantt-bar { position: absolute; top: 8px; height: 24px; border-radius: 6px; overflow: hidden; background: #eef0f7; border: 1px solid var(--border); min-width: 6px; cursor: default; }
+    .gantt-timeline-track { flex: 1; position: relative; height: 46px; }
+    .gantt-gridline { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(7, 42, 74, 0.06); }
+    .gantt-gridline.gantt-year-start { border-left: 1px solid rgba(7, 42, 74, 0.16); }
+    .gantt-bar { position: absolute; top: 9px; height: 28px; border-radius: 6px; overflow: hidden; background: #eef0f7; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(7, 42, 74, 0.12); min-width: 6px; cursor: default; }
     .gantt-bar-fill { position: absolute; top: 0; left: 0; bottom: 0; border-radius: 6px 0 0 6px; opacity: 0.85; }
+    .gantt-bar-fill.gantt-fill-completed { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 10px); }
     .gantt-bar-label { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-size: 9.5px; font-weight: 700; color: var(--ink); white-space: nowrap; z-index: 1; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
     .gantt-today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brass); z-index: 2; }
+    .gantt-today-chip { position: absolute; top: -1px; left: 50%; transform: translate(-50%, -100%); background: var(--brass); color: #3d2a00; font-size: 8px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+    .gantt-today-line-body { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brass); opacity: 0.55; z-index: 2; pointer-events: none; }
     .plan-set-badge { font-size: 11px; margin-left: 5px; cursor: default; }
     .plan-mode-tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
     .plan-mode-tab { flex: 1; padding: 9px 10px; border: none; border-radius: 8px; background: transparent; color: var(--ink-muted); font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; font-family: inherit; }
@@ -366,6 +372,7 @@
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:10px;margin-right:6px;">
         <span style="font-size:11.5px;color:#c9d9ec;" id="currentUserEmail"></span>
+        <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Reload the latest data from the server">⟳ Refresh</button>
         <button class="btn btn-secondary" onclick="handleLogout()">Sign Out</button>
       </div>
       <button class="btn btn-secondary" onclick="clearAllData()">Clear</button>
@@ -450,6 +457,10 @@
     <div class="dropdown-wrapper">
       <button class="dropdown-btn" id="pmBtn" onclick="togglePMDropdown()">All PMs <span>▾</span></button>
       <div class="dropdown-menu" id="pmMenu"></div>
+    </div>
+    <div class="dropdown-wrapper">
+      <button class="dropdown-btn" id="trackerStatusBtn" onclick="toggleTrackerStatusDropdown()">All Statuses <span>▾</span></button>
+      <div class="dropdown-menu" id="trackerStatusMenu"></div>
     </div>
     <button class="btn" style="padding:9px 16px;background:var(--navy-800);color:white;border:none;border-radius:7px;font-weight:600;cursor:pointer;font-size:12.5px;margin-left:auto" onclick="openEmailTemplateModal()">Email Template</button>
   </div>
@@ -653,9 +664,34 @@
             <button class="dropdown-btn" id="statusStatusBtn" onclick="toggleStatusStatusDropdown()">All Statuses <span>▾</span></button>
             <div class="dropdown-menu" id="statusStatusMenu"></div>
           </div>
+          <div class="dropdown-wrapper">
+            <button class="dropdown-btn" id="statusPmBtn" onclick="toggleStatusPMDropdown()">All PMs <span>▾</span></button>
+            <div class="dropdown-menu" id="statusPmMenu"></div>
+          </div>
           <button class="filter-btn" id="statusReadyToCloseBtn" onclick="toggleStatusReadyToCloseFilter()" style="border-color:var(--brass-dark);color:var(--brass-dark);">⚑ 100% Invoiced, Still Open</button>
-          <span style="font-size:12px;color:var(--ink-muted)">Filters everything on this page. Filters are by <strong>Project Value</strong>, <strong>% Invoiced</strong> and <strong>Status</strong>. Year is read from the project code (e.g. 25xxx → 2025, INS-26 → 2026).</span>
+          <span style="font-size:12px;color:var(--ink-muted)">Filters everything on this page. Filters are by <strong>Project Value</strong>, <strong>% Invoiced</strong>, <strong>Status</strong> and <strong>PM</strong>. Year is read from the project code (e.g. 25xxx → 2025, INS-26 → 2026).</span>
           <button class="btn btn-primary" style="margin-left:auto" onclick="exportGanttPDF()">Export PDF</button>
+        </div>
+      </div>
+
+      <div class="cards-grid" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="kpi-icon" style="background:#dbeaff;color:#1668c1;">◆</div>
+          <div class="card-title">Filtered Projects</div>
+          <div class="card-value" id="statusKpiCount">0</div>
+          <div class="card-sub">matching current filters</div>
+        </div>
+        <div class="card">
+          <div class="kpi-icon" style="background:#fef0d6;color:#b45309;">$</div>
+          <div class="card-title">Total Value</div>
+          <div class="card-value" id="statusKpiValue">$0</div>
+          <div class="card-sub">filtered view</div>
+        </div>
+        <div class="card">
+          <div class="kpi-icon" style="background:#e3ecf7;color:#1668c1;">$</div>
+          <div class="card-title">Remaining</div>
+          <div class="card-value" id="statusKpiRemaining">$0</div>
+          <div class="card-sub">filtered view</div>
         </div>
       </div>
 
@@ -742,6 +778,7 @@
           <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#d97706"></span> Partially invoiced</div>
           <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#059669"></span> Fully invoiced (100%)</div>
           <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--brass)"></span> Today</div>
+          <div class="cal-legend-item"><span class="cal-legend-dot" style="background:#059669;background-image:repeating-linear-gradient(135deg, rgba(255,255,255,0.5) 0 3px, transparent 3px 6px);"></span> ✓ = Status is Completed</div>
         </div>
       </div>
     </div>
@@ -1025,6 +1062,7 @@ Thank you in advance.</textarea>
     let paymentSchemaMissing = false;
     let currentFilter = ['all'];
     let currentPM = null;
+    let trackerStatusFilter = null; // null = all; 'open' | 'completed'
     let dashboardPM = null;
     let dashboardYear = null;
     let amountsFilter = 'all';
@@ -1137,6 +1175,7 @@ Thank you in advance.</textarea>
           dataLoadedForSession = true;
           await loadAllData();
           buildPMDropdown();
+          buildTrackerStatusDropdown();
         }
       } else {
         setPasswordScreen.style.display = 'none';
@@ -1256,6 +1295,37 @@ Thank you in advance.</textarea>
       }
     }
 
+    // Pulls the latest data from Supabase on demand — different people
+    // using the app at the same time can otherwise be looking at
+    // whatever was loaded when they opened it, which drifts as soon as
+    // anyone else imports or edits something.
+    async function handleRefresh() {
+      const btn = document.getElementById('refreshBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⟳ Refreshing…';
+      }
+      try {
+        await loadAllData();
+
+        const activePage = document.querySelector('.page.active');
+        const tab = activePage ? activePage.id.replace('page-', '') : 'tracker';
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'amounts') renderAmountsTable();
+        if (tab === 'status') renderProjectStatusDashboard();
+
+        showToast('✓ Data refreshed');
+      } catch (e) {
+        console.error('Refresh error:', e);
+        showToast('Error refreshing data', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⟳ Refresh';
+        }
+      }
+    }
+
     function isMissingTableError(e) {
       if (!e) return false;
       const msg = (e.message || '') + ' ' + (e.details || '') + ' ' + (e.hint || '');
@@ -1281,6 +1351,7 @@ Thank you in advance.</textarea>
         await loadInvoiceAmounts();
         await loadPaymentTemplates();
         await loadProjectPaymentPlans();
+        buildTrackerStatusDropdown();
         filterTable();
         updateLastUpdatedTimestamp();
         if (paymentSchemaMissing) {
@@ -1786,6 +1857,39 @@ Thank you in advance.</textarea>
       document.getElementById('pmMenu').classList.toggle('active');
     }
 
+    function buildTrackerStatusDropdown() {
+      const menu = document.getElementById('trackerStatusMenu');
+      if (!menu) return;
+      const options = [
+        { key: 'open', label: 'Open' },
+        { key: 'completed', label: 'Completed' }
+      ];
+      menu.innerHTML = `
+        <div class="dropdown-item ${!trackerStatusFilter ? 'selected' : ''}" onclick="selectTrackerStatus(null)">
+          <span style="color:#b8902e">✓</span> All Statuses
+        </div>
+      ` + options.map(o => `
+        <div class="dropdown-item ${trackerStatusFilter === o.key ? 'selected' : ''}" onclick="selectTrackerStatus('${o.key}')">
+          <span style="color:#b8902e">✓</span> ${o.label}
+        </div>
+      `).join('');
+    }
+
+    function selectTrackerStatus(key) {
+      trackerStatusFilter = key;
+      const btn = document.getElementById('trackerStatusBtn');
+      if (btn) btn.textContent = (key ? (key === 'open' ? 'Open' : 'Completed') : 'All Statuses') + ' ▾';
+      const menu = document.getElementById('trackerStatusMenu');
+      if (menu) menu.classList.remove('active');
+      buildTrackerStatusDropdown();
+      filterTable();
+    }
+
+    function toggleTrackerStatusDropdown() {
+      const menu = document.getElementById('trackerStatusMenu');
+      if (menu) menu.classList.toggle('active');
+    }
+
     function setFilter(event, filter) {
       const btn = event.target;
 
@@ -1841,6 +1945,10 @@ Thank you in advance.</textarea>
 
       if (currentPM) {
         filtered = filtered.filter(p => (p['Person Responsible'] || '(None)') === currentPM);
+      }
+
+      if (trackerStatusFilter) {
+        filtered = filtered.filter(p => (p['Status'] || 'Open').toLowerCase() === trackerStatusFilter);
       }
 
       if (search) {
@@ -2559,6 +2667,7 @@ Thank you in advance.</textarea>
     let statusPctInvoicedIndex = 0;
     let statusStatusFilter = new Set(); // empty = all statuses; values: 'open', 'completed'
     let statusReadyToCloseOnly = false; // quick filter: 100% invoiced but Status is still Open
+    let statusPM = null; // null = all PMs
 
     const STATUS_VALUE_PRESETS = [
       { min: 0, max: Infinity, label: 'All Projects' },
@@ -2729,7 +2838,43 @@ Thank you in advance.</textarea>
       const pStatus = (p['Status'] || 'Open').toLowerCase();
       if (statusStatusFilter.size > 0 && !statusStatusFilter.has(pStatus)) return false;
       if (statusReadyToCloseOnly && !(pctInvoiced >= 100 && pStatus === 'open')) return false;
+      if (statusPM && (p['Person Responsible'] || '(None)') !== statusPM) return false;
       return true;
+    }
+
+    function buildStatusPMDropdown() {
+      const menu = document.getElementById('statusPmMenu');
+      if (!menu) return;
+      const pms = {};
+      projects.forEach(p => {
+        const pm = p['Person Responsible'] || '(None)';
+        pms[pm] = (pms[pm] || 0) + 1;
+      });
+      const sorted = Object.entries(pms).sort((a, b) => b[1] - a[1]);
+      menu.innerHTML = `
+        <div class="dropdown-item ${!statusPM ? 'selected' : ''}" onclick="selectStatusPM(null)">
+          <span style="color:#b8902e">✓</span> All (${projects.length})
+        </div>
+      ` + sorted.map(([pm, count]) => `
+        <div class="dropdown-item ${statusPM === pm ? 'selected' : ''}" onclick="selectStatusPM('${pm.replace(/'/g, "\\'")}')">
+          <span style="color:#b8902e">✓</span> ${pm} (${count})
+        </div>
+      `).join('');
+    }
+
+    function selectStatusPM(pm) {
+      statusPM = pm;
+      const btn = document.getElementById('statusPmBtn');
+      if (btn) btn.textContent = (pm || 'All PMs') + ' ▾';
+      const menu = document.getElementById('statusPmMenu');
+      if (menu) menu.classList.remove('active');
+      buildStatusPMDropdown();
+      renderProjectStatusDashboard();
+    }
+
+    function toggleStatusPMDropdown() {
+      const menu = document.getElementById('statusPmMenu');
+      if (menu) menu.classList.toggle('active');
     }
 
     // Builds a plain-text summary of the active Project Status filters,
@@ -2742,9 +2887,19 @@ Thank you in advance.</textarea>
       const statusLabel = statusStatusFilter.size === 0
         ? 'All Statuses'
         : Array.from(statusStatusFilter).map(s => s === 'open' ? 'Open' : 'Completed').join(' + ');
-      const parts = [yearLabel, valueLabel, pctLabel, statusLabel];
+      const pmLabel = statusPM || 'All PMs';
+      const parts = [yearLabel, valueLabel, pctLabel, statusLabel, pmLabel];
       if (statusReadyToCloseOnly) parts.push('100% Invoiced & Still Open');
       return parts.filter(Boolean).join('  •  ');
+    }
+
+    function renderStatusKpis(dashData) {
+      const countEl = document.getElementById('statusKpiCount');
+      const valueEl = document.getElementById('statusKpiValue');
+      const remainingEl = document.getElementById('statusKpiRemaining');
+      if (countEl) countEl.textContent = dashData.length;
+      if (valueEl) valueEl.textContent = formatCurrency(dashData.reduce((s, p) => s + (p['Project Value'] || 0), 0));
+      if (remainingEl) remainingEl.textContent = formatCurrency(dashData.reduce((s, p) => s + (p['Remaining Inv'] || 0), 0));
     }
 
     function renderProjectStatusDashboard() {
@@ -2752,6 +2907,7 @@ Thank you in advance.</textarea>
       buildStatusRemainingDropdown();
       buildStatusPctInvoicedDropdown();
       buildStatusStatusDropdown();
+      buildStatusPMDropdown();
 
       const valueRange = STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0];
       const pctRange = STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0];
@@ -2765,6 +2921,7 @@ Thank you in advance.</textarea>
         return true;
       });
 
+      renderStatusKpis(dashData);
       renderStatusHeader(dashData);
       renderStatusSideLists(dashData);
       renderGanttChart(dashData);
@@ -2840,8 +2997,7 @@ Thank you in advance.</textarea>
       if (completedList) {
         const completed = dashData
           .filter(p => (p['Status'] || 'Open').toLowerCase() === 'completed')
-          .sort((a, b) => (b['Project Value'] || 0) - (a['Project Value'] || 0))
-          .slice(0, 8);
+          .sort((a, b) => (b['Project Value'] || 0) - (a['Project Value'] || 0));
         if (!completed.length) {
           completedList.innerHTML = '<div class="empty-text" style="padding:10px 0;">No completed projects</div>';
         } else {
@@ -2936,7 +3092,7 @@ Thank you in advance.</textarea>
 
       const msPerDay = 86400000;
       const totalDays = Math.max(1, Math.round((maxDate - minDate) / msPerDay) + 1);
-      const labelColW = 210;
+      const labelColW = 225;
       const containerWidth = container.clientWidth || 1000;
       const availableWidth = Math.max(320, containerWidth - labelColW - 24);
       const pxPerDay = Math.max(2, Math.min(36, availableWidth / totalDays));
@@ -2952,21 +3108,25 @@ Thank you in advance.</textarea>
 
       const monthHeaderHtml = months.map(m => {
         const left = dayOffset(m) * pxPerDay;
-        const label = m.toLocaleString('en-US', { month: 'short', year: '2-digit' });
-        return `<div class="gantt-month-label" style="left:${left}px;">${label}</div>`;
+        const isYearStart = m.getMonth() === 0;
+        const label = isYearStart ? m.toLocaleString('en-US', { month: 'short', year: 'numeric' }) : m.toLocaleString('en-US', { month: 'short' });
+        return `<div class="gantt-month-label${isYearStart ? ' gantt-year-start' : ''}" style="left:${left}px;">${label}</div>`;
       }).join('');
 
       const gridlinesHtml = months.map(m => {
         const left = dayOffset(m) * pxPerDay;
-        return `<div class="gantt-gridline" style="left:${left}px;"></div>`;
+        const isYearStart = m.getMonth() === 0;
+        return `<div class="gantt-gridline${isYearStart ? ' gantt-year-start' : ''}" style="left:${left}px;"></div>`;
       }).join('');
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      let todayLineHtml = '';
+      let todayHeaderHtml = '';
+      let todayBodyHtml = '';
       if (today >= minDate && today <= maxDate) {
         const left = dayOffset(today) * pxPerDay;
-        todayLineHtml = `<div class="gantt-today-line" style="left:${left}px;" title="Today"></div>`;
+        todayHeaderHtml = `<div class="gantt-today-line" style="left:${left}px;" title="Today"><span class="gantt-today-chip">Today</span></div>`;
+        todayBodyHtml = `<div class="gantt-today-line-body" style="left:${labelColW + left}px;" title="Today"></div>`;
       }
 
       const rowsHtml = items.map(x => {
@@ -2975,19 +3135,26 @@ Thank you in advance.</textarea>
         const color = pctColorHex(x.pct);
         const fillWidth = Math.min(100, Math.max(0, x.pct));
         const dateRange = `${formatDateObj(x.start)} – ${formatDateObj(x.end)}`;
-        const statusTag = x.status === 'completed' ? ' · ✓ Completed' : '';
+        const statusTag = x.status === 'completed' ? ' · Completed' : '';
         const tooltip = `${x.code} — ${dateRange} — ${x.pct.toFixed(0)}% invoiced — ${formatCurrency(x.value)}${statusTag}`;
+        const completedBadge = x.status === 'completed' ? '<span style="color:var(--upcoming);font-weight:800;margin-left:4px;" title="Completed">✓</span>' : '';
+        const fillClass = x.status === 'completed' ? 'gantt-bar-fill gantt-fill-completed' : 'gantt-bar-fill';
+        // Only show the code inside the bar itself when there's room for
+        // it — otherwise the text spills out past the bar and clutters
+        // the row (it's always visible in the frozen label column anyway).
+        const showBarLabel = width >= x.code.length * 6.5 + 16;
+        const barLabelHtml = showBarLabel ? `<div class="gantt-bar-label">${escapeHtml(x.code)}</div>` : '';
         return `
           <div class="gantt-row">
             <div class="gantt-label-cell">
-              <span class="gantt-code">${escapeHtml(x.code)}</span>
-              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}${statusTag}</span>
+              <span class="gantt-code">${escapeHtml(x.code)}${completedBadge}</span>
+              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}</span>
             </div>
             <div class="gantt-timeline-track" style="width:${timelineWidth}px;">
               ${gridlinesHtml}
               <div class="gantt-bar" style="left:${left}px;width:${width}px;" title="${escapeHtml(tooltip)}">
-                <div class="gantt-bar-fill" style="width:${fillWidth}%;background:${color};"></div>
-                <div class="gantt-bar-label">${escapeHtml(x.code)}</div>
+                <div class="${fillClass}" style="width:${fillWidth}%;background-color:${color};"></div>
+                ${barLabelHtml}
               </div>
             </div>
           </div>
@@ -2999,11 +3166,12 @@ Thank you in advance.</textarea>
           <div class="gantt-label-cell">Project</div>
           <div class="gantt-timeline-header" style="width:${timelineWidth}px;">
             ${monthHeaderHtml}
-            ${todayLineHtml}
+            ${todayHeaderHtml}
           </div>
         </div>
         <div class="gantt-body">
           ${rowsHtml}
+          ${todayBodyHtml}
         </div>
       `;
     }
@@ -4208,6 +4376,7 @@ Thank you in advance.</textarea>
         filterTable();
         updateKPIs();
         buildPMDropdown();
+        buildTrackerStatusDropdown();
 
         showToast('✓ All data cleared');
       } catch (e) {
