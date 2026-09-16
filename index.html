@@ -158,7 +158,7 @@
     .cal-month-summary-box.overdue { border-left-color: var(--overdue); }
     .cal-month-summary-box.duesoon { border-left-color: var(--duesoon); }
     .cal-month-summary-box.upcoming { border-left-color: var(--upcoming); }
-    .status-header { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 22px; margin-bottom: 18px; }
+    .status-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 22px; margin-bottom: 18px; }
     .status-header-block { display: flex; flex-direction: column; gap: 9px; }
     .status-header-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; color: var(--ink-muted); }
     .status-header-main { display: flex; align-items: center; gap: 10px; }
@@ -175,7 +175,12 @@
     .status-issue-overdue { background: var(--overdue); }
     .status-issue-duesoon { background: var(--duesoon); }
     .status-issue-nodate { background: #9ca3af; }
-    .status-side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .status-issue-readytoclose { background: var(--brass-dark); }
+    .status-issue-notbilled { background: #7c3aed; }
+    .status-side-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .checkbox-item { display: flex; align-items: center; gap: 8px; }
+    .checkbox-box { width: 15px; height: 15px; border: 1.5px solid var(--border); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--navy-700); flex-shrink: 0; }
+    .dropdown-item.selected .checkbox-box { border-color: var(--navy-700); background: #e3f0ff; }
     .activity-list, .issue-list { display: flex; flex-direction: column; gap: 11px; max-height: 220px; overflow-y: auto; }
     .activity-row { display: flex; flex-direction: column; gap: 4px; }
     .activity-row-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink); }
@@ -282,6 +287,7 @@
       .controls-row { flex-direction: column; }
       .search-box { min-width: auto; }
       .dashboard-grid { grid-template-columns: 1fr; }
+      .status-header { grid-template-columns: 1fr; }
       table { font-size: 11px; }
       th, td { padding: 8px 10px; }
     }
@@ -643,7 +649,12 @@
             <button class="dropdown-btn" id="statusPctInvoicedBtn" onclick="toggleStatusPctInvoicedDropdown()">All % Invoiced <span>▾</span></button>
             <div class="dropdown-menu" id="statusPctInvoicedMenu"></div>
           </div>
-          <span style="font-size:12px;color:var(--ink-muted)">Filters everything on this page. Filters are by <strong>Project Value</strong> and <strong>% Invoiced</strong>. Year is read from the project code (e.g. 25xxx → 2025, INS-26 → 2026).</span>
+          <div class="dropdown-wrapper">
+            <button class="dropdown-btn" id="statusStatusBtn" onclick="toggleStatusStatusDropdown()">All Statuses <span>▾</span></button>
+            <div class="dropdown-menu" id="statusStatusMenu"></div>
+          </div>
+          <button class="filter-btn" id="statusReadyToCloseBtn" onclick="toggleStatusReadyToCloseFilter()" style="border-color:var(--brass-dark);color:var(--brass-dark);">⚑ 100% Invoiced, Still Open</button>
+          <span style="font-size:12px;color:var(--ink-muted)">Filters everything on this page. Filters are by <strong>Project Value</strong>, <strong>% Invoiced</strong> and <strong>Status</strong>. Year is read from the project code (e.g. 25xxx → 2025, INS-26 → 2026).</span>
           <button class="btn btn-primary" style="margin-left:auto" onclick="exportGanttPDF()">Export PDF</button>
         </div>
       </div>
@@ -657,7 +668,7 @@
           </div>
         </div>
         <div class="status-header-block">
-          <div class="status-header-label">Completed</div>
+          <div class="status-header-label">Billing Progress (% Invoiced)</div>
           <div class="status-header-main">
             <div class="status-progress-track"><div class="status-progress-fill" id="statusCompletionFill" style="width:0%;"></div></div>
             <span class="status-header-value" id="statusCompletionPct">0%</span>
@@ -669,6 +680,13 @@
             <div class="status-issue-badge status-issue-overdue"><span id="statusOverdueCount">0</span><small>Overdue</small></div>
             <div class="status-issue-badge status-issue-duesoon"><span id="statusDueSoonCount">0</span><small>Due Soon</small></div>
             <div class="status-issue-badge status-issue-nodate"><span id="statusNoDateCount">0</span><small>No Date</small></div>
+          </div>
+        </div>
+        <div class="status-header-block">
+          <div class="status-header-label">Data Quality Flags</div>
+          <div class="status-issue-badges">
+            <div class="status-issue-badge status-issue-readytoclose" title="100% invoiced but Status is still Open"><span id="statusReadyToCloseCount">0</span><small>Ready to Close</small></div>
+            <div class="status-issue-badge status-issue-notbilled" title="Status is Completed but not yet 100% invoiced"><span id="statusNotBilledCount">0</span><small>Not Fully Billed</small></div>
           </div>
         </div>
       </div>
@@ -683,6 +701,17 @@
             <div class="chart-icon" style="background:#dbeaff;color:#1668c1;">◔</div>
           </div>
           <div class="activity-list" id="statusOpenProjectsList"></div>
+        </div>
+
+        <div class="chart-card" style="border-top:3px solid var(--upcoming);">
+          <div class="chart-header">
+            <div class="chart-header-text">
+              <div class="chart-title">Completed Projects</div>
+              <div class="chart-subtitle">By project value · bar = % invoiced</div>
+            </div>
+            <div class="chart-icon" style="background:#d1fae5;color:#059669;">✓</div>
+          </div>
+          <div class="activity-list" id="statusCompletedProjectsList"></div>
         </div>
 
         <div class="chart-card" style="border-top:3px solid var(--overdue);">
@@ -2528,6 +2557,8 @@ Thank you in advance.</textarea>
     let statusYear = null;
     let statusValueRangeIndex = 0;
     let statusPctInvoicedIndex = 0;
+    let statusStatusFilter = new Set(); // empty = all statuses; values: 'open', 'completed'
+    let statusReadyToCloseOnly = false; // quick filter: 100% invoiced but Status is still Open
 
     const STATUS_VALUE_PRESETS = [
       { min: 0, max: Infinity, label: 'All Projects' },
@@ -2629,6 +2660,78 @@ Thank you in advance.</textarea>
       if (menu) menu.classList.toggle('active');
     }
 
+    // Status is a multi-select (checkbox) dropdown: an empty set means
+    // "all statuses", otherwise only projects whose Status matches one
+    // of the checked values (open / completed) pass.
+    function buildStatusStatusDropdown() {
+      const menu = document.getElementById('statusStatusMenu');
+      if (!menu) return;
+      const options = [
+        { key: 'open', label: 'Open' },
+        { key: 'completed', label: 'Completed' }
+      ];
+      menu.innerHTML = `
+        <div class="dropdown-item ${statusStatusFilter.size === 0 ? 'selected' : ''}" onclick="clearStatusStatusFilter()">
+          <span class="checkbox-box">${statusStatusFilter.size === 0 ? '✓' : ''}</span> All Statuses
+        </div>
+      ` + options.map(o => `
+        <div class="dropdown-item ${statusStatusFilter.has(o.key) ? 'selected' : ''}" onclick="toggleStatusStatusOption('${o.key}')">
+          <span class="checkbox-box">${statusStatusFilter.has(o.key) ? '✓' : ''}</span> ${o.label}
+        </div>
+      `).join('');
+    }
+
+    function updateStatusStatusBtnLabel() {
+      const btn = document.getElementById('statusStatusBtn');
+      if (!btn) return;
+      let label = 'All Statuses';
+      if (statusStatusFilter.size === 1) {
+        label = (statusStatusFilter.has('open') ? 'Open' : 'Completed') + ' Only';
+      } else if (statusStatusFilter.size >= 2) {
+        label = 'Open + Completed';
+      }
+      btn.innerHTML = label + ' <span>▾</span>';
+    }
+
+    function toggleStatusStatusOption(key) {
+      if (statusStatusFilter.has(key)) statusStatusFilter.delete(key);
+      else statusStatusFilter.add(key);
+      updateStatusStatusBtnLabel();
+      buildStatusStatusDropdown();
+      renderProjectStatusDashboard();
+    }
+
+    function clearStatusStatusFilter() {
+      statusStatusFilter.clear();
+      updateStatusStatusBtnLabel();
+      buildStatusStatusDropdown();
+      renderProjectStatusDashboard();
+    }
+
+    function toggleStatusStatusDropdown() {
+      const menu = document.getElementById('statusStatusMenu');
+      if (menu) menu.classList.toggle('active');
+    }
+
+    // Quick flag: projects that are fully billed but haven't been
+    // marked Completed yet — usually means they're ready to be closed
+    // out in Business Central.
+    function toggleStatusReadyToCloseFilter() {
+      statusReadyToCloseOnly = !statusReadyToCloseOnly;
+      const btn = document.getElementById('statusReadyToCloseBtn');
+      if (btn) btn.classList.toggle('active', statusReadyToCloseOnly);
+      renderProjectStatusDashboard();
+    }
+
+    // Shared by renderProjectStatusDashboard() and computeGanttItems()
+    // so the on-screen filters and the PDF export always agree.
+    function matchesProjectStatusFilters(p, pctInvoiced) {
+      const pStatus = (p['Status'] || 'Open').toLowerCase();
+      if (statusStatusFilter.size > 0 && !statusStatusFilter.has(pStatus)) return false;
+      if (statusReadyToCloseOnly && !(pctInvoiced >= 100 && pStatus === 'open')) return false;
+      return true;
+    }
+
     // Builds a plain-text summary of the active Project Status filters,
     // used both on-screen (implicitly, via the dropdown labels) and in
     // the Gantt PDF export header so the export is self-documenting.
@@ -2636,13 +2739,19 @@ Thank you in advance.</textarea>
       const yearLabel = statusYear ? String(statusYear) : 'All Years';
       const valueLabel = (STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0]).label;
       const pctLabel = (STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0]).label;
-      return [yearLabel, valueLabel, pctLabel].filter(Boolean).join('  •  ');
+      const statusLabel = statusStatusFilter.size === 0
+        ? 'All Statuses'
+        : Array.from(statusStatusFilter).map(s => s === 'open' ? 'Open' : 'Completed').join(' + ');
+      const parts = [yearLabel, valueLabel, pctLabel, statusLabel];
+      if (statusReadyToCloseOnly) parts.push('100% Invoiced & Still Open');
+      return parts.filter(Boolean).join('  •  ');
     }
 
     function renderProjectStatusDashboard() {
       buildStatusYearDropdown();
       buildStatusRemainingDropdown();
       buildStatusPctInvoicedDropdown();
+      buildStatusStatusDropdown();
 
       const valueRange = STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0];
       const pctRange = STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0];
@@ -2652,6 +2761,7 @@ Thank you in advance.</textarea>
         if (val < valueRange.min || val >= valueRange.max) return false;
         const pctInvoiced = p['% invoiced'] || 0;
         if (pctInvoiced < pctRange.min || pctInvoiced >= pctRange.max) return false;
+        if (!matchesProjectStatusFilters(p, pctInvoiced)) return false;
         return true;
       });
 
@@ -2695,6 +2805,13 @@ Thank you in advance.</textarea>
       if (oEl) oEl.textContent = overdue;
       if (dEl) dEl.textContent = duesoon;
       if (nEl) nEl.textContent = nodate;
+
+      const readyToClose = dashData.filter(p => (p['% invoiced'] || 0) >= 100 && (p['Status'] || 'Open').toLowerCase() === 'open').length;
+      const notBilled = dashData.filter(p => (p['Status'] || 'Open').toLowerCase() === 'completed' && (p['% invoiced'] || 0) < 100).length;
+      const rtcEl = document.getElementById('statusReadyToCloseCount');
+      const nbEl = document.getElementById('statusNotBilledCount');
+      if (rtcEl) rtcEl.textContent = readyToClose;
+      if (nbEl) nbEl.textContent = notBilled;
     }
 
     function renderStatusSideLists(dashData) {
@@ -2712,6 +2829,27 @@ Thank you in advance.</textarea>
             return `
               <div class="activity-row">
                 <div class="activity-row-top"><span>${escapeHtml(p['Project Code'])}</span><span>${pct.toFixed(0)}%</span></div>
+                <div class="activity-bar-track"><div class="activity-bar-fill" style="width:${pct}%;background:${pctColorHex(pct)};"></div></div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const completedList = document.getElementById('statusCompletedProjectsList');
+      if (completedList) {
+        const completed = dashData
+          .filter(p => (p['Status'] || 'Open').toLowerCase() === 'completed')
+          .sort((a, b) => (b['Project Value'] || 0) - (a['Project Value'] || 0))
+          .slice(0, 8);
+        if (!completed.length) {
+          completedList.innerHTML = '<div class="empty-text" style="padding:10px 0;">No completed projects</div>';
+        } else {
+          completedList.innerHTML = completed.map(p => {
+            const pct = Math.min(100, Math.max(0, p['% invoiced'] || 0));
+            return `
+              <div class="activity-row">
+                <div class="activity-row-top"><span>${escapeHtml(p['Project Code'])}</span><span>${formatCurrency(p['Project Value'])}</span></div>
                 <div class="activity-bar-track"><div class="activity-bar-fill" style="width:${pct}%;background:${pctColorHex(pct)};"></div></div>
               </div>
             `;
@@ -2751,6 +2889,7 @@ Thank you in advance.</textarea>
         if (val < valueRange.min || val >= valueRange.max) return false;
         const pctInvoiced = p['% invoiced'] || 0;
         if (pctInvoiced < pctRange.min || pctInvoiced >= pctRange.max) return false;
+        if (!matchesProjectStatusFilters(p, pctInvoiced)) return false;
         return true;
       });
       return dashData
@@ -2759,6 +2898,7 @@ Thank you in advance.</textarea>
           pm: p['Person Responsible'] || 'Unassigned',
           value: p['Project Value'] || 0,
           pct: p['% invoiced'] || 0,
+          status: (p['Status'] || 'Open').toLowerCase(),
           start: parseFlexibleDate(p['Project Start']),
           end: parseFlexibleDate(p['Project End'])
         }))
@@ -2776,6 +2916,7 @@ Thank you in advance.</textarea>
           pm: p['Person Responsible'] || 'Unassigned',
           value: p['Project Value'] || 0,
           pct: p['% invoiced'] || 0,
+          status: (p['Status'] || 'Open').toLowerCase(),
           start: parseFlexibleDate(p['Project Start']),
           end: parseFlexibleDate(p['Project End'])
         }))
@@ -2834,12 +2975,13 @@ Thank you in advance.</textarea>
         const color = pctColorHex(x.pct);
         const fillWidth = Math.min(100, Math.max(0, x.pct));
         const dateRange = `${formatDateObj(x.start)} – ${formatDateObj(x.end)}`;
-        const tooltip = `${x.code} — ${dateRange} — ${x.pct.toFixed(0)}% invoiced — ${formatCurrency(x.value)}`;
+        const statusTag = x.status === 'completed' ? ' · ✓ Completed' : '';
+        const tooltip = `${x.code} — ${dateRange} — ${x.pct.toFixed(0)}% invoiced — ${formatCurrency(x.value)}${statusTag}`;
         return `
           <div class="gantt-row">
             <div class="gantt-label-cell">
               <span class="gantt-code">${escapeHtml(x.code)}</span>
-              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}</span>
+              <span class="gantt-meta">${escapeHtml(x.pm)} · ${dateRange}${statusTag}</span>
             </div>
             <div class="gantt-timeline-track" style="width:${timelineWidth}px;">
               ${gridlinesHtml}
