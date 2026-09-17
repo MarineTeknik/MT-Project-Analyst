@@ -552,17 +552,8 @@
             <canvas id="statusChart"></canvas>
           </div>
         </div>
-        <div class="chart-card" style="border-top:3px solid var(--upcoming);">
-          <div class="chart-header">
-            <div class="chart-header-text">
-              <div class="chart-title">Value by PM</div>
-              <div class="chart-subtitle">Total contracted project value assigned to each PM</div>
-            </div>
-            <div class="chart-icon" style="background:#d1fae5;color:#059669;">👤</div>
-          </div>
-          <div class="chart-container">
-            <canvas id="pmChart"></canvas>
-          </div>
+        <div class="chart-card" style="border-top:3px solid var(--brass);">
+          <div id="calendarMonthSummary" class="cal-month-summary" style="margin-top:0;padding-top:0;border-top:none;"></div>
         </div>
       </div>
 
@@ -589,7 +580,6 @@
           <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--upcoming)"></span> Upcoming</div>
           <div class="cal-legend-item">Each chip shows the project code and $ amount. <strong>*</strong> = auto-estimated. Hover a day for full details.</div>
         </div>
-        <div id="calendarMonthSummary" class="cal-month-summary"></div>
       </div>
     </div>
 
@@ -763,6 +753,19 @@
             <div class="chart-icon" style="background:#fee2e2;color:#dc2626;">!</div>
           </div>
           <div class="issue-list" id="statusTopIssuesList"></div>
+        </div>
+
+        <div class="chart-card" style="border-top:3px solid var(--navy-600);">
+          <div class="chart-header">
+            <div class="chart-header-text">
+              <div class="chart-title">Value by PM</div>
+              <div class="chart-subtitle">Total project value assigned to each PM</div>
+            </div>
+            <div class="chart-icon" style="background:#dbeaff;color:#1668c1;">👤</div>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="statusPmChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -2278,13 +2281,10 @@ Thank you in advance.</textarea>
       const dashData = projects.filter(matchesDashboardFilters);
 
       const statusCounts = { 'OVERDUE': 0, 'DUE SOON': 0, 'Upcoming': 0, 'No Date': 0 };
-      const pmValues = {};
 
       dashData.forEach(p => {
         const st = p.invoiceStatus;
         statusCounts[st] = (statusCounts[st] || 0) + 1;
-        const pm = p['Person Responsible'] || '(None)';
-        pmValues[pm] = (pmValues[pm] || 0) + p['Project Value'];
       });
 
       if (charts.status) charts.status.destroy();
@@ -2314,36 +2314,6 @@ Thank you in advance.</textarea>
       });
       charts.status.$centerText = { value: String(dashData.length), label: 'PROJECTS' };
       charts.status.update();
-
-      if (charts.pm) charts.pm.destroy();
-      const pmLabels = Object.keys(pmValues).sort((a, b) => pmValues[b] - pmValues[a]);
-      charts.pm = new Chart(document.getElementById('pmChart'), {
-        type: 'bar',
-        data: {
-          labels: pmLabels,
-          datasets: [{
-            label: 'Project Value',
-            data: pmLabels.map(pm => pmValues[pm]),
-            backgroundColor: '#1668c1',
-            hoverBackgroundColor: '#0a4d8c',
-            borderRadius: 6,
-            maxBarThickness: 22
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          indexAxis: 'y',
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: (ctx) => formatCurrency(ctx.parsed.x) } }
-          },
-          scales: {
-            x: { beginAtZero: true, grid: { color: '#eef0f7' }, border: { display: false }, ticks: { callback: (v) => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), font: { size: 10.5 } } },
-            y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
-          }
-        }
-      });
 
       renderInvoiceCalendar('forecast', dashData);
     }
@@ -2968,7 +2938,49 @@ Thank you in advance.</textarea>
       renderStatusKpis(dashData);
       renderStatusHeader(dashData);
       renderStatusSideLists(dashData);
+      renderStatusPmChart(dashData);
       renderGanttChart(dashData);
+    }
+
+    function renderStatusPmChart(dashData) {
+      const canvas = document.getElementById('statusPmChart');
+      if (!canvas) return;
+
+      const pmValues = {};
+      dashData.forEach(p => {
+        const pm = p['Person Responsible'] || '(None)';
+        pmValues[pm] = (pmValues[pm] || 0) + (p['Project Value'] || 0);
+      });
+      const pmLabels = Object.keys(pmValues).sort((a, b) => pmValues[b] - pmValues[a]);
+
+      if (charts.statusPm) charts.statusPm.destroy();
+      charts.statusPm = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: pmLabels,
+          datasets: [{
+            label: 'Project Value',
+            data: pmLabels.map(pm => pmValues[pm]),
+            backgroundColor: '#1668c1',
+            hoverBackgroundColor: '#0a4d8c',
+            borderRadius: 6,
+            maxBarThickness: 22
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => formatCurrency(ctx.parsed.x) } }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#eef0f7' }, border: { display: false }, ticks: { callback: (v) => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), font: { size: 10.5 } } },
+            y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
     }
 
     function renderStatusHeader(dashData) {
