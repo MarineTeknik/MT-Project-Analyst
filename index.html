@@ -372,7 +372,7 @@
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:10px;margin-right:6px;">
         <span style="font-size:11.5px;color:#c9d9ec;" id="currentUserEmail"></span>
-        <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Reload the latest data from the server">⟳ Refresh</button>
+        <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Hard-reload the app to pick up the latest version and data">⟳ Refresh</button>
         <button class="btn btn-secondary" onclick="handleLogout()">Sign Out</button>
       </div>
       <button class="btn btn-secondary" onclick="clearAllData()">Clear</button>
@@ -1303,35 +1303,22 @@ Thank you in advance.</textarea>
       }
     }
 
-    // Pulls the latest data from Supabase on demand — different people
-    // using the app at the same time can otherwise be looking at
-    // whatever was loaded when they opened it, which drifts as soon as
-    // anyone else imports or edits something.
-    async function handleRefresh() {
+    // Forces a real hard reload — the same thing Ctrl+Shift+R / Cmd+Shift+R
+    // does — rather than just refetching data. Different people using the
+    // app at once can be stuck on stale data OR a stale deployed version,
+    // and a plain location.reload() can still be served from the browser's
+    // cache. Navigating to a URL with a brand-new query string never
+    // matches anything cached, so the browser has no choice but to fetch
+    // the page and its data fresh over the network.
+    function handleRefresh() {
       const btn = document.getElementById('refreshBtn');
       if (btn) {
         btn.disabled = true;
         btn.textContent = '⟳ Refreshing…';
       }
-      try {
-        await loadAllData();
-
-        const activePage = document.querySelector('.page.active');
-        const tab = activePage ? activePage.id.replace('page-', '') : 'tracker';
-        if (tab === 'dashboard') renderDashboard();
-        if (tab === 'amounts') renderAmountsTable();
-        if (tab === 'status') renderProjectStatusDashboard();
-
-        showToast('✓ Data refreshed');
-      } catch (e) {
-        console.error('Refresh error:', e);
-        showToast('Error refreshing data', 'error');
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = '⟳ Refresh';
-        }
-      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('_r', Date.now());
+      window.location.href = url.toString();
     }
 
     function isMissingTableError(e) {
