@@ -199,9 +199,9 @@
     .gantt-month-label { position: absolute; top: 0; height: 32px; display: flex; align-items: center; padding-left: 6px; font-size: 9.5px; font-weight: 700; color: #eef1f4; border-left: 1px solid rgba(255, 255, 255, 0.15); box-sizing: border-box; white-space: nowrap; }
     .gantt-month-label.gantt-year-start { border-left: 1px solid rgba(255, 255, 255, 0.5); }
     .gantt-body { position: relative; }
-    .gantt-row { display: flex; border-bottom: 1px solid var(--border); }
+    .gantt-row { display: flex; border-bottom: 1px solid var(--border); background: #ffffff; }
     .gantt-row:nth-child(odd) { background: #fbfbfc; }
-    .gantt-row .gantt-label-cell { position: sticky; left: 0; z-index: 1; background: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+    .gantt-row .gantt-label-cell { position: sticky; left: 0; z-index: 3; background: inherit; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
     .gantt-row .gantt-label-cell .gantt-code { font-weight: 700; color: var(--ink); font-size: 11px; }
     .gantt-row .gantt-label-cell .gantt-meta { color: var(--ink-muted); font-size: 9.5px; }
     .gantt-timeline-track { flex: 1; position: relative; height: 46px; }
