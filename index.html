@@ -40,10 +40,24 @@
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35); }
     .btn-secondary { background: rgba(255, 255, 255, 0.10); color: #eef1f4; border: 1px solid rgba(255, 255, 255, 0.2); }
     .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
-    .tabs { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; gap: 0; padding: 0 24px; max-width: 100%; margin: 0 auto; }
+    .tabs { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0; padding: 0 24px; max-width: 100%; margin: 0 auto; overflow-x: auto; }
     .tab { padding: 13px 18px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-muted); border-bottom: 2px solid transparent; transition: all 0.2s; letter-spacing: 0.2px; }
     .tab:hover { color: var(--navy-700); }
     .tab.active { color: var(--navy-700); border-bottom-color: var(--navy-700); }
+    .tab-group-label { display: flex; align-items: center; padding: 0 10px 0 18px; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--ink-muted); opacity: 0.7; white-space: nowrap; }
+    .tab-group-label:first-child { padding-left: 0; }
+    .tab-divider { width: 1px; background: var(--border); margin: 10px 6px; }
+    .home-hero { text-align: center; padding: 36px 20px 8px; }
+    .home-hero h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+    .home-hero p { font-size: 13.5px; color: var(--ink-muted); }
+    .home-mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; max-width: 900px; margin: 32px auto 0; padding: 0 20px 40px; }
+    .home-mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px 28px; box-shadow: var(--shadow-sm); cursor: pointer; transition: all 0.2s ease; text-align: left; }
+    .home-mode-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--navy-700); }
+    .home-mode-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 18px; }
+    .home-mode-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+    .home-mode-desc { font-size: 12.5px; color: var(--ink-muted); line-height: 1.6; margin-bottom: 20px; }
+    .home-mode-cta { font-size: 12.5px; font-weight: 700; color: var(--navy-700); display: flex; align-items: center; gap: 6px; }
+    .home-mode-card:hover .home-mode-cta { color: var(--brass-dark); }
     .content { padding: 26px 24px; max-width: 100%; margin: 0 auto; }
     .page { display: none; }
     .page.active { display: block; }
@@ -359,7 +373,7 @@
   <div id="appShell" style="display:none;">
  <div class="header">
   <div class="header-content">
-    <div class="header-left" style="display:flex;align-items:center;gap:12px;">
+    <div class="header-left" onclick="switchTab('home')" style="display:flex;align-items:center;gap:12px;cursor:pointer;" title="Back to Home">
       <div style="background:#fff;border-radius:9px;padding:5px 8px;display:flex;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.2);flex-shrink:0;">
         <img src="assets/logo.png" alt="MarineTeknik" style="height:30px;display:block;">
       </div>
@@ -382,15 +396,40 @@
 </div>
 
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('tracker')">Tracker</button>
-    <button class="tab" onclick="switchTab('dashboard')">Invoice Scheduler</button>
-    <button class="tab" onclick="switchTab('amounts')">Invoice Amounts</button>
-    <button class="tab" onclick="switchTab('status')">Project Status</button>
+    <span class="tab-group-label">Workspace</span>
+    <button class="tab" data-tab="tracker" onclick="switchTab('tracker')">Tracker</button>
+    <button class="tab" data-tab="amounts" onclick="switchTab('amounts')">Invoice Amounts</button>
+    <span class="tab-divider"></span>
+    <span class="tab-group-label">Executive Overview</span>
+    <button class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">Invoice Scheduler</button>
+    <button class="tab" data-tab="status" onclick="switchTab('status')">Project Status</button>
   </div>
 
   <div class="content">
+    <!-- Home / Landing Page -->
+    <div class="page active" id="page-home">
+      <div class="home-hero">
+        <h1>Welcome to MarineTeknik Project Analyst</h1>
+        <p>Choose where you'd like to go.</p>
+      </div>
+      <div class="home-mode-grid">
+        <div class="home-mode-card" onclick="switchTab('tracker')">
+          <div class="home-mode-icon" style="background:#dbeaff;color:#1668c1;">🛠</div>
+          <div class="home-mode-title">Workspace</div>
+          <div class="home-mode-desc">Tracker and Invoice Amounts — manage project data, payment plans, finance notes, and imports.</div>
+          <div class="home-mode-cta">Enter Workspace →</div>
+        </div>
+        <div class="home-mode-card" onclick="switchTab('dashboard')">
+          <div class="home-mode-icon" style="background:#fef0d6;color:#b45309;">📊</div>
+          <div class="home-mode-title">Executive Overview</div>
+          <div class="home-mode-desc">Invoice Scheduler and Project Status — portfolio health, invoice forecasting, and project timelines.</div>
+          <div class="home-mode-cta">Enter Executive Overview →</div>
+        </div>
+      </div>
+    </div>
+
     <!-- Tracker Page -->
-    <div class="page active" id="page-tracker">
+    <div class="page" id="page-tracker">
       <div class="cards-grid" id="kpiCards">
         <div class="card">
           <div class="kpi-icon" style="background:#dbeaff;color:#1668c1;">◆</div>
@@ -2098,8 +2137,10 @@ Thank you in advance.</textarea>
     function switchTab(tab) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('page-' + tab).classList.add('active');
-      event.target.classList.add('active');
+      const pageEl = document.getElementById('page-' + tab);
+      if (pageEl) pageEl.classList.add('active');
+      const tabBtn = document.querySelector(`.tab[data-tab="${tab}"]`);
+      if (tabBtn) tabBtn.classList.add('active');
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'amounts') renderAmountsTable();
       if (tab === 'status') renderProjectStatusDashboard();
