@@ -40,13 +40,15 @@
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35); }
     .btn-secondary { background: rgba(255, 255, 255, 0.10); color: #eef1f4; border: 1px solid rgba(255, 255, 255, 0.2); }
     .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
-    .tabs { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0; padding: 0 24px; max-width: 100%; margin: 0 auto; overflow-x: auto; }
+    .tabs { background: var(--surface); border-bottom: 1px solid var(--border); align-items: center; gap: 0; padding: 0 24px; max-width: 100%; margin: 0 auto; overflow-x: auto; display: none; }
+    .tabs[data-mode="workspace"], .tabs[data-mode="executive"] { display: flex; }
+    .tabs[data-mode="workspace"] .tab-mode-executive { display: none; }
+    .tabs[data-mode="executive"] .tab-mode-workspace { display: none; }
     .tab { padding: 13px 18px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-muted); border-bottom: 2px solid transparent; transition: all 0.2s; letter-spacing: 0.2px; }
     .tab:hover { color: var(--navy-700); }
     .tab.active { color: var(--navy-700); border-bottom-color: var(--navy-700); }
     .tab-group-label { display: flex; align-items: center; padding: 0 10px 0 18px; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--ink-muted); opacity: 0.7; white-space: nowrap; }
     .tab-group-label:first-child { padding-left: 0; }
-    .tab-divider { width: 1px; background: var(--border); margin: 10px 6px; }
     .home-hero { text-align: center; padding: 36px 20px 8px; }
     .home-hero h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
     .home-hero p { font-size: 13.5px; color: var(--ink-muted); }
@@ -162,13 +164,23 @@
     .cal-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 11px; color: var(--ink-muted); }
     .cal-legend-item { display: flex; align-items: center; gap: 6px; }
     .cal-legend-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
-    .cal-month-summary { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); height: 100%; display: flex; flex-direction: column; }
+    .cal-month-summary { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); height: 100%; display: flex; flex-direction: column; container-type: inline-size; }
     .cal-month-summary-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 16px; }
-    .cal-month-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); grid-auto-rows: 1fr; gap: 16px; flex: 1; }
-    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 20px 20px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; }
-    .cal-month-summary-box .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 10px; }
-    .cal-month-summary-box .value { font-family: 'IBM Plex Mono', monospace; font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1.15; }
-    .cal-month-summary-box .sub { font-size: 12.5px; color: var(--ink-muted); margin-top: 8px; }
+    .cal-month-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); grid-auto-rows: 1fr; gap: 12px; flex: 1; }
+    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 16px 16px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .cal-month-summary-box .label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 8px; }
+    .cal-month-summary-box .value { font-family: 'IBM Plex Mono', monospace; font-size: 21px; font-weight: 700; color: var(--ink); line-height: 1.15; overflow-wrap: anywhere; }
+    .cal-month-summary-box .sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 6px; }
+    /* Only go big once there's genuinely enough room for all 4 boxes in
+       one row (~4 x 150px + gaps) — otherwise a narrower screen (e.g. a
+       13" MacBook) forces a 2x2 wrap and the same large text overflows
+       each half-width box instead of filling it cleanly. */
+    @container (min-width: 620px) {
+      .cal-month-summary-box { padding: 20px 20px; }
+      .cal-month-summary-box .label { font-size: 11.5px; margin-bottom: 10px; }
+      .cal-month-summary-box .value { font-size: 32px; }
+      .cal-month-summary-box .sub { font-size: 12.5px; margin-top: 8px; }
+    }
     .cal-month-summary-box.total { border-left-color: var(--navy-700); }
     .cal-month-summary-box.overdue { border-left-color: var(--overdue); }
     .cal-month-summary-box.duesoon { border-left-color: var(--duesoon); }
@@ -315,7 +327,8 @@
 </head>
 <body>
   <div id="appLoadingScreen" class="app-loading-screen">
-    <video class="app-loading-video" autoplay muted loop playsinline>
+    <video id="appLoadingVideo" class="app-loading-video" autoplay muted loop playsinline
+           onerror="this.style.display='none';">
       <source src="assets/loading.mp4" type="video/mp4">
     </video>
     <div class="app-loading-label">Loading…</div>
@@ -395,14 +408,13 @@
   </div>
 </div>
 
-  <div class="tabs">
-    <span class="tab-group-label">Workspace</span>
-    <button class="tab" data-tab="tracker" onclick="switchTab('tracker')">Tracker</button>
-    <button class="tab" data-tab="amounts" onclick="switchTab('amounts')">Invoice Amounts</button>
-    <span class="tab-divider"></span>
-    <span class="tab-group-label">Executive Overview</span>
-    <button class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">Invoice Scheduler</button>
-    <button class="tab" data-tab="status" onclick="switchTab('status')">Project Status</button>
+  <div class="tabs" id="tabsBar">
+    <span class="tab-group-label tab-mode-workspace">Workspace</span>
+    <button class="tab tab-mode-workspace" data-tab="tracker" onclick="switchTab('tracker')">Tracker</button>
+    <button class="tab tab-mode-workspace" data-tab="amounts" onclick="switchTab('amounts')">Invoice Amounts</button>
+    <span class="tab-group-label tab-mode-executive">Executive Overview</span>
+    <button class="tab tab-mode-executive" data-tab="dashboard" onclick="switchTab('dashboard')">Invoice Scheduler</button>
+    <button class="tab tab-mode-executive" data-tab="status" onclick="switchTab('status')">Project Status</button>
   </div>
 
   <div class="content">
@@ -1090,6 +1102,21 @@ Thank you in advance.</textarea>
   </div>
 
   <script>
+    // Belt-and-suspenders for the loading splash: muted+playsinline should
+    // satisfy autoplay policies everywhere, but if a browser (Safari in
+    // particular can be picky about mp4 encodes) silently refuses to play
+    // it, fall back to hiding the video rather than leaving a frozen
+    // play-button icon on screen — the "Loading…" text alone still reads
+    // fine against the navy background.
+    (function primeLoadingVideo() {
+      const vid = document.getElementById('appLoadingVideo');
+      if (!vid) return;
+      const playPromise = vid.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => { vid.style.display = 'none'; });
+      }
+    })();
+
     const SUPABASE_URL = 'https://mpvsentuomxnyijhrwli.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wdnNlbnR1b214bnlpamhyd2xpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3Njg5MTUsImV4cCI6MjA4OTM0NDkxNX0.yL2YDH-fx12oR03-JFDxj651mWZRQoPywv8ilebzox0';
 
@@ -2134,6 +2161,10 @@ Thank you in advance.</textarea>
       await loadAllData();
     }
 
+    // Which nav "mode" each real tab belongs to — drives which tab
+    // group is visible in the bar (Home shows neither/no bar at all).
+    const TAB_MODE = { tracker: 'workspace', amounts: 'workspace', dashboard: 'executive', status: 'executive' };
+
     function switchTab(tab) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -2141,6 +2172,8 @@ Thank you in advance.</textarea>
       if (pageEl) pageEl.classList.add('active');
       const tabBtn = document.querySelector(`.tab[data-tab="${tab}"]`);
       if (tabBtn) tabBtn.classList.add('active');
+      const tabsBar = document.getElementById('tabsBar');
+      if (tabsBar) tabsBar.dataset.mode = TAB_MODE[tab] || '';
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'amounts') renderAmountsTable();
       if (tab === 'status') renderProjectStatusDashboard();
