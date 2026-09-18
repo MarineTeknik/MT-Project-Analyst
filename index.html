@@ -636,6 +636,10 @@
             <button class="dropdown-btn" id="amtPmBtn" onclick="toggleAmountsPMDropdown()">All PMs <span>▾</span></button>
             <div class="dropdown-menu" id="amtPmMenu"></div>
           </div>
+          <div class="dropdown-wrapper">
+            <button class="dropdown-btn" id="amtStatusBtn" onclick="toggleAmountsStatusDropdown()">Open <span>▾</span></button>
+            <div class="dropdown-menu" id="amtStatusMenu"></div>
+          </div>
           <button class="btn" style="padding:7px 14px;background:var(--surface);border:1px solid var(--border);color:var(--ink-soft);border-radius:999px;font-weight:600;cursor:pointer;font-size:11.5px;" onclick="openTemplateManagerModal()">Payment Templates</button>
         </div>
         <div class="controls-row" style="margin-top:10px;justify-content:flex-start;">
@@ -1116,6 +1120,7 @@ Thank you in advance.</textarea>
     let amountsInvoiceFilter = 'all';
     let amountsExcludeZeroRemaining = false;
     let amountsPM = null;
+    let amountsStatusFilter = 'open'; // defaults to Open only — completed projects don't need payment terms set
     const calendarInstances = {
       forecast: { centerDate: null, data: [], containerId: 'invoiceCalendar', rangeLabelId: 'calendarRangeLabel', summaryContainerId: 'calendarMonthSummary', showInvoiced: false, showBadges: false }
     };
@@ -2206,13 +2211,48 @@ Thank you in advance.</textarea>
       if (menu) menu.classList.toggle('active');
     }
 
+    // Defaults to "Open" — completed projects don't need payment terms
+    // set, so keeping them out of this list by default avoids setting
+    // terms on something that's already closed out.
+    function buildAmountsStatusDropdown() {
+      const menu = document.getElementById('amtStatusMenu');
+      if (!menu) return;
+      const options = [
+        { key: null, label: 'All Statuses' },
+        { key: 'open', label: 'Open' },
+        { key: 'completed', label: 'Completed' }
+      ];
+      menu.innerHTML = options.map(o => `
+        <div class="dropdown-item ${amountsStatusFilter === o.key ? 'selected' : ''}" onclick="selectAmountsStatus(${o.key ? `'${o.key}'` : 'null'})">
+          <span style="color:#b8902e">✓</span> ${o.label}
+        </div>
+      `).join('');
+    }
+
+    function selectAmountsStatus(key) {
+      amountsStatusFilter = key;
+      const btn = document.getElementById('amtStatusBtn');
+      if (btn) btn.textContent = (key ? (key === 'open' ? 'Open' : 'Completed') : 'All Statuses') + ' ▾';
+      const menu = document.getElementById('amtStatusMenu');
+      if (menu) menu.classList.remove('active');
+      buildAmountsStatusDropdown();
+      renderAmountsTable();
+    }
+
+    function toggleAmountsStatusDropdown() {
+      const menu = document.getElementById('amtStatusMenu');
+      if (menu) menu.classList.toggle('active');
+    }
+
     function renderAmountsTable() {
       buildAmountsPMDropdown();
+      buildAmountsStatusDropdown();
       const tbody = document.getElementById('amountsTableBody');
       if (!tbody) return;
 
       let rows = projects.slice();
       if (amountsPM) rows = rows.filter(p => (p['Person Responsible'] || '(None)') === amountsPM);
+      if (amountsStatusFilter) rows = rows.filter(p => (p['Status'] || 'Open').toLowerCase() === amountsStatusFilter);
       if (amountsExcludeZeroRemaining) rows = rows.filter(p => (p['Remaining Inv'] || 0) > 0);
       rows = rows.filter(p => {
         const status = getPaymentPlanStatus(p);
