@@ -195,6 +195,9 @@
     .cal-month-summary-box.overdue { border-left-color: var(--overdue); }
     .cal-month-summary-box.duesoon { border-left-color: var(--duesoon); }
     .cal-month-summary-box.upcoming { border-left-color: var(--upcoming); }
+    .cal-month-summary-box .est { font-size: 10.5px; color: var(--brass-dark); font-weight: 700; margin-top: 4px; }
+    .cal-month-summary-note { margin-top: 14px; padding: 10px 14px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; font-size: 11px; color: #92400e; line-height: 1.5; }
+    .cal-month-summary-note strong { font-weight: 800; }
     .status-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 22px; margin-bottom: 18px; }
     .status-header-block { display: flex; flex-direction: column; gap: 9px; }
     .status-header-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; color: var(--ink-muted); }
@@ -585,15 +588,7 @@
             <button class="dropdown-btn" id="dashPmBtn" onclick="toggleDashboardPMDropdown()">All PMs <span>▾</span></button>
             <div class="dropdown-menu" id="dashPmMenu"></div>
           </div>
-          <div class="dropdown-wrapper">
-            <button class="dropdown-btn" id="dashYearBtn" onclick="toggleDashboardYearDropdown()">All Years <span>▾</span></button>
-            <div class="dropdown-menu" id="dashYearMenu"></div>
-          </div>
-          <div class="dropdown-wrapper">
-            <button class="dropdown-btn" id="dashStatusBtn" onclick="toggleDashboardStatusDropdown()">Open <span>▾</span></button>
-            <div class="dropdown-menu" id="dashStatusMenu"></div>
-          </div>
-          <span style="font-size:12px;color:var(--ink-muted)">Tracks each project's next invoice date, straight from the Tracker. Defaults to Open projects only.</span>
+          <span style="font-size:12px;color:var(--ink-muted)">Tracks each project's next invoice date, straight from the Tracker. Open projects only — completed projects don't need invoices scheduled.</span>
           <button class="btn btn-primary" style="margin-left:auto" onclick="generateCalendarPDF()">Export Calendar</button>
         </div>
       </div>
@@ -1151,8 +1146,6 @@ Thank you in advance.</textarea>
     let currentPM = null;
     let trackerStatusFilter = null; // null = all; 'open' | 'completed'
     let dashboardPM = null;
-    let dashboardYear = null;
-    let dashboardStatusFilter = 'open'; // defaults to Open only; null = all, 'completed' also selectable
     let amountsFilter = 'all';
     let amountsInvoiceFilter = 'all';
     let amountsExcludeZeroRemaining = false;
@@ -2400,17 +2393,18 @@ Thank you in advance.</textarea>
 
     // Shared by renderDashboard() and generateCalendarPDF() so the
     // on-screen Invoice Scheduler and its PDF export always agree.
+    // Invoice Scheduler is Open-projects-only, always — completed
+    // projects don't need future invoices scheduled, so there's no
+    // toggle for it (unlike Invoice Amounts / Project Status, which
+    // let you switch to see completed projects too).
     function matchesDashboardFilters(p) {
       if (dashboardPM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
-      if (dashboardYear && getProjectYearFromCode(p['Project Code']) !== dashboardYear) return false;
-      if (dashboardStatusFilter && (p['Status'] || 'Open').toLowerCase() !== dashboardStatusFilter) return false;
+      if ((p['Status'] || 'Open').toLowerCase() !== 'open') return false;
       return true;
     }
 
     function renderDashboard() {
       buildDashboardPMDropdown();
-      buildDashboardYearDropdown();
-      buildDashboardStatusDropdown();
 
       const dashData = projects.filter(matchesDashboardFilters);
 
@@ -2507,68 +2501,6 @@ Thank you in advance.</textarea>
         if (y) years.add(y);
       });
       return Array.from(years).sort((a, b) => b - a);
-    }
-
-    function buildDashboardYearDropdown() {
-      const menu = document.getElementById('dashYearMenu');
-      if (!menu) return;
-      const years = getAllProjectYears();
-      menu.innerHTML = `
-        <div class="dropdown-item ${!dashboardYear ? 'selected' : ''}" onclick="selectDashboardYear(null)">
-          <span style="color:#b8902e">✓</span> All Years
-        </div>
-      ` + years.map(y => `
-        <div class="dropdown-item ${dashboardYear === y ? 'selected' : ''}" onclick="selectDashboardYear(${y})">
-          <span style="color:#b8902e">✓</span> ${y}
-        </div>
-      `).join('');
-    }
-
-    function selectDashboardYear(year) {
-      dashboardYear = year;
-      const btn = document.getElementById('dashYearBtn');
-      if (btn) btn.textContent = (year || 'All Years') + ' ▾';
-      const menu = document.getElementById('dashYearMenu');
-      if (menu) menu.classList.remove('active');
-      renderDashboard();
-    }
-
-    function toggleDashboardYearDropdown() {
-      const menu = document.getElementById('dashYearMenu');
-      if (menu) menu.classList.toggle('active');
-    }
-
-    // Defaults to "Open" so completed projects — which don't need
-    // future invoices scheduled — stay out of the calendar unless
-    // someone deliberately asks to see them.
-    function buildDashboardStatusDropdown() {
-      const menu = document.getElementById('dashStatusMenu');
-      if (!menu) return;
-      const options = [
-        { key: null, label: 'All Statuses' },
-        { key: 'open', label: 'Open' },
-        { key: 'completed', label: 'Completed' }
-      ];
-      menu.innerHTML = options.map(o => `
-        <div class="dropdown-item ${dashboardStatusFilter === o.key ? 'selected' : ''}" onclick="selectDashboardStatus(${o.key ? `'${o.key}'` : 'null'})">
-          <span style="color:#b8902e">✓</span> ${o.label}
-        </div>
-      `).join('');
-    }
-
-    function selectDashboardStatus(key) {
-      dashboardStatusFilter = key;
-      const btn = document.getElementById('dashStatusBtn');
-      if (btn) btn.textContent = (key ? (key === 'open' ? 'Open' : 'Completed') : 'All Statuses') + ' ▾';
-      const menu = document.getElementById('dashStatusMenu');
-      if (menu) menu.classList.remove('active');
-      buildDashboardStatusDropdown();
-      renderDashboard();
-    }
-
-    function toggleDashboardStatusDropdown() {
-      const menu = document.getElementById('dashStatusMenu');
-      if (menu) menu.classList.toggle('active');
     }
 
     function buildCalendarMonth(year, month, invoicesByDay, todayKey) {
@@ -2722,6 +2654,13 @@ Thank you in advance.</textarea>
       const monthLabel = inst.centerDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
       let overdue = 0, duesoon = 0, upcoming = 0, overdueCount = 0, duesoonCount = 0, upcomingCount = 0;
+      // Projects with no payment plan and no manual override get an
+      // auto-estimated amount (same convention as the "*" chips on the
+      // calendar below). We keep these in the totals — excluding them
+      // would understate what's actually expected to be invoiced — but
+      // track them separately so the totals are never a mystery.
+      let estimatedAmt = 0, estimatedCount = 0;
+      const estimatedCodes = [];
       (inst.data || []).forEach(p => {
         getProjectInvoiceEvents(p).forEach(ev => {
           if (!ev.date || ev.invoiced) return;
@@ -2730,11 +2669,18 @@ Thank you in advance.</textarea>
           if (status === 'OVERDUE') { overdue += ev.amount; overdueCount++; }
           else if (status === 'DUE SOON') { duesoon += ev.amount; duesoonCount++; }
           else { upcoming += ev.amount; upcomingCount++; }
+          if (!ev.isPlan && !ev.isManual) {
+            estimatedAmt += ev.amount;
+            estimatedCount++;
+            const code = p['Project Code'];
+            if (!estimatedCodes.includes(code)) estimatedCodes.push(code);
+          }
         });
       });
 
       const total = overdue + duesoon + upcoming;
       const totalCount = overdueCount + duesoonCount + upcomingCount;
+      const estLine = estimatedAmt > 0 ? `<div class="est">${formatCurrency(estimatedAmt)} est. (${estimatedCount})</div>` : '';
 
       box.innerHTML = `
         <div class="cal-month-summary-title">Scheduled to invoice — ${monthLabel}</div>
@@ -2743,6 +2689,7 @@ Thank you in advance.</textarea>
             <div class="label">Total This Month</div>
             <div class="value">${formatCurrency(total)}</div>
             <div class="sub">${totalCount} pending invoice${totalCount === 1 ? '' : 's'}</div>
+            ${estLine}
           </div>
           <div class="cal-month-summary-box overdue">
             <div class="label">Overdue</div>
@@ -2760,6 +2707,11 @@ Thank you in advance.</textarea>
             <div class="sub">${upcomingCount} project${upcomingCount === 1 ? '' : 's'}</div>
           </div>
         </div>
+        ${estimatedCodes.length ? `
+          <div class="cal-month-summary-note">
+            <strong>ⓘ Includes ${formatCurrency(estimatedAmt)} in estimated amounts</strong> for ${estimatedCodes.length} project${estimatedCodes.length === 1 ? '' : 's'} without payment terms set: ${estimatedCodes.map(c => escapeHtml(c)).join(', ')}. Set payment terms on the Invoice Amounts tab for a confirmed total.
+          </div>
+        ` : ''}
       `;
     }
 
@@ -4278,9 +4230,7 @@ Thank you in advance.</textarea>
     // — same pattern as getStatusFilterSummary() for the Gantt export.
     function getDashboardFilterSummary() {
       const pmLabel = dashboardPM || 'All PMs';
-      const yearLabel = dashboardYear ? String(dashboardYear) : 'All Years';
-      const statusLabel = dashboardStatusFilter ? (dashboardStatusFilter === 'open' ? 'Open' : 'Completed') : 'All Statuses';
-      return `${pmLabel}  •  ${yearLabel}  •  ${statusLabel}`;
+      return `${pmLabel}  •  Open`;
     }
 
     function generateCalendarPDF() {
@@ -4416,7 +4366,7 @@ Thank you in advance.</textarea>
         doc.text(`Page ${i} of ${totalPages}`, pageWidth - marginX, pageHeight - 16, { align: 'right' });
       }
 
-      const scopeSlug = (dashboardPM ? dashboardPM.replace(/[^a-z0-9]+/gi, '_') : 'all') + '_' + (dashboardYear || 'all_years');
+      const scopeSlug = dashboardPM ? dashboardPM.replace(/[^a-z0-9]+/gi, '_') : 'all';
       const fileName = `MarineTeknik_Calendar_${scopeSlug}_${new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }).replace(/\//g, '-')}.pdf`;
       doc.save(fileName);
       showToast(wasCapped ? '✓ Calendar exported (range capped at 24 months)' : '✓ Calendar exported');
