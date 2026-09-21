@@ -1060,7 +1060,7 @@
           <input type="radio" id="fmt-weekly" name="exportFormat" value="weekly">
           <div class="option-text">
             <div class="option-title">Weekly Management Summary (.pdf)</div>
-            <div class="option-desc">One report pulling key stats and priority items from Tracker, Invoice Scheduling, Payment Terms, and Project Status — ignores the Include filters above</div>
+            <div class="option-desc">One report pulling key stats and priority items from Tracker, Invoice Scheduling, Payment Terms, and Project Status — scoped to your current Tracker filters (filter buttons, PM, Status, search), not the Include filters above</div>
           </div>
         </div>
       </div>
@@ -2001,7 +2001,10 @@ Thank you in advance.</textarea>
       filterTable();
     }
 
-    function filterTable() {
+    // Shared by the on-screen Tracker table and the Weekly Management
+    // Summary PDF, so the report always matches whatever's actually
+    // showing on Tracker — same filter buttons, PM, Status, and search.
+    function getTrackerFilteredProjects() {
       const search = document.getElementById('searchInput').value.toLowerCase();
       let filtered = projects.slice();
 
@@ -2036,6 +2039,26 @@ Thank you in advance.</textarea>
         );
       }
 
+      return filtered;
+    }
+
+    // Plain-text summary of the active Tracker filters, for the Weekly
+    // Management Summary PDF header so the report is self-documenting.
+    function getTrackerFilterSummary() {
+      const parts = [];
+      if (!currentFilter.includes('all')) {
+        const labels = { overdue: 'Overdue', duesoon: 'Due Soon', upcoming: 'Upcoming', nodate: 'No Due Date', contracts: 'Contracts', estimation: 'Estimation' };
+        parts.push(currentFilter.map(f => labels[f] || f).join(' + '));
+      }
+      if (currentPM) parts.push('PM: ' + currentPM);
+      if (trackerStatusFilter) parts.push(trackerStatusFilter === 'open' ? 'Open' : 'Completed');
+      const search = document.getElementById('searchInput')?.value;
+      if (search) parts.push(`Search: "${search}"`);
+      return parts.length ? parts.join('  •  ') : 'All Projects';
+    }
+
+    function filterTable() {
+      const filtered = getTrackerFilteredProjects();
       const statusOrder = { 'OVERDUE': 0, 'DUE SOON': 1, 'Upcoming': 2, 'No Date': 3 };
       filtered.sort((a, b) => {
         let aVal = a[sortCol];
@@ -3941,15 +3964,18 @@ Thank you in advance.</textarea>
     // ============================================================
     // Weekly Management Summary — one PDF pulling key stats and
     // priority items from every dashboard (Tracker, Invoice
-    // Scheduling, Payment Terms, Project Status), portfolio-wide.
-    // Ignores the Include checkboxes above — this is a standing
-    // snapshot of the whole portfolio, not a filtered slice.
+    // Scheduling, Payment Terms, Project Status). Scoped to whatever
+    // is currently filtered on the Tracker (filter buttons, PM,
+    // Status, search) — NOT the Include checkboxes in this modal,
+    // which are a separate mechanism for the Excel/PDF exports above.
     // ============================================================
     function generateWeeklySummaryPDF() {
-      if (!projects.length) {
-        showToast('No project data to summarize', 'error');
+      const data = getTrackerFilteredProjects();
+      if (!data.length) {
+        showToast('No projects match your current Tracker filters', 'error');
         return;
       }
+      const filterSummary = getTrackerFilterSummary();
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
@@ -3989,6 +4015,7 @@ Thank you in advance.</textarea>
       doc.setTextColor(220, 230, 245);
       doc.text(`Generated: ${generatedOn}`, pageWidth - marginX, 26, { align: 'right' });
       doc.text(`As of: ${asOfLabel}`, pageWidth - marginX, 38, { align: 'right' });
+      doc.text(`Filters: ${filterSummary}`, pageWidth - marginX, 50, { align: 'right' });
       cursorY = 92;
 
       function sectionTitle(text, color) {
@@ -4047,17 +4074,17 @@ Thank you in advance.</textarea>
 
       // ---- Section 1: Portfolio Overview ----
       sectionTitle('Portfolio Overview', BLUE);
-      const totalValue = projects.reduce((s, p) => s + (p['Project Value'] || 0), 0);
-      const totalInvoiced = projects.reduce((s, p) => s + (p['Invoiced Value'] || 0), 0);
-      const totalRemaining = projects.reduce((s, p) => s + (p['Remaining Inv'] || 0), 0);
-      const overdueCount = projects.filter(p => p.invoiceStatus === 'OVERDUE').length;
-      const duesoonCount = projects.filter(p => p.invoiceStatus === 'DUE SOON').length;
-      const nodateCount = projects.filter(p => p.invoiceStatus === 'No Date').length;
-      const flagC = projects.filter(p => flags[p['Project Code']]?.contracts).length;
-      const flagE = projects.filter(p => flags[p['Project Code']]?.estimation).length;
+      const totalValue = data.reduce((s, p) => s + (p['Project Value'] || 0), 0);
+      const totalInvoiced = data.reduce((s, p) => s + (p['Invoiced Value'] || 0), 0);
+      const totalRemaining = data.reduce((s, p) => s + (p['Remaining Inv'] || 0), 0);
+      const overdueCount = data.filter(p => p.invoiceStatus === 'OVERDUE').length;
+      const duesoonCount = data.filter(p => p.invoiceStatus === 'DUE SOON').length;
+      const nodateCount = data.filter(p => p.invoiceStatus === 'No Date').length;
+      const flagC = data.filter(p => flags[p['Project Code']]?.contracts).length;
+      const flagE = data.filter(p => flags[p['Project Code']]?.estimation).length;
 
       statBoxRow([
-        { label: 'TOTAL PROJECTS', value: String(projects.length) },
+        { label: 'TOTAL PROJECTS', value: String(data.length) },
         { label: 'TOTAL VALUE', value: formatCurrency(totalValue) },
         { label: 'INVOICED TO DATE', value: formatCurrency(totalInvoiced) },
         { label: 'REMAINING', value: formatCurrency(totalRemaining) }
@@ -4073,7 +4100,7 @@ Thank you in advance.</textarea>
       sectionTitle('Invoice Scheduling Priority', BRASS);
       let schedOverdueAmt = 0, schedDueSoonAmt = 0, schedUpcomingAmt = 0;
       const overdueItems = [];
-      projects.forEach(p => {
+      data.forEach(p => {
         getProjectInvoiceEvents(p).forEach(ev => {
           if (!ev.date || ev.invoiced) return;
           const status = getStatusForDate(ev.date);
@@ -4103,7 +4130,7 @@ Thank you in advance.</textarea>
       sectionTitle('Payment Terms Health', GREEN);
       let setCount = 0, notSetCount = 0, revisionCount = 0;
       const revisionList = [];
-      projects.forEach(p => {
+      data.forEach(p => {
         const st = getPaymentPlanStatus(p);
         if (st === 'set') setCount++;
         else if (st === 'needs_revision') { revisionCount++; revisionList.push(p); }
@@ -4136,7 +4163,7 @@ Thank you in advance.</textarea>
         { label: 'DUE SOON', value: String(duesoonCount), accent: DUESOON_C },
         { label: 'NO DATE SET', value: String(nodateCount) }
       ]);
-      const topIssues = projects
+      const topIssues = data
         .filter(p => p.invoiceStatus === 'OVERDUE')
         .sort((a, b) => (b['Remaining Inv'] || 0) - (a['Remaining Inv'] || 0));
       doc.setFont('helvetica', 'bold');
