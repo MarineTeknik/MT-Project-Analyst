@@ -172,7 +172,7 @@
        width. 4 boxes fitting in a wide row doesn't mean any one of them
        is actually wide enough for large text; measuring the row instead
        of the box is exactly what let $376,121.40 wrap mid-number. */
-    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 14px 14px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; min-width: 0; container-type: inline-size; }
+    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 14px 14px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; min-width: 0; container-type: inline-size; position: relative; cursor: default; }
     .cal-month-summary-box .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px; }
     .cal-month-summary-box .value { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-month-summary-box .sub { font-size: 10.5px; color: var(--ink-muted); margin-top: 4px; }
@@ -198,6 +198,15 @@
     .cal-month-summary-box .est { font-size: 10.5px; color: var(--brass-dark); font-weight: 700; margin-top: 4px; }
     .cal-month-summary-note { margin-top: 14px; padding: 10px 14px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; font-size: 11px; color: #92400e; line-height: 1.5; }
     .cal-month-summary-note strong { font-weight: 800; }
+    .cal-month-summary-tooltip { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 60; background: var(--navy-900); color: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto; text-align: left; cursor: default; }
+    .cal-month-summary-box:hover .cal-month-summary-tooltip { display: block; }
+    .cal-month-summary-tooltip-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #a9d4ff; margin-bottom: 8px; }
+    .cal-month-summary-tooltip-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 11.5px; }
+    .cal-month-summary-tooltip-row:last-child { border-bottom: none; }
+    .cal-month-summary-tooltip-row span:first-child { font-weight: 700; white-space: nowrap; }
+    .cal-month-summary-tooltip-row span:last-child { text-align: right; color: #dbeaff; }
+    .cal-month-summary-tooltip .est-tag { color: var(--brass-light); font-weight: 700; }
+    .cal-month-summary-tooltip-empty { font-size: 11px; color: #a9d4ff; font-style: italic; }
     .status-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 22px; margin-bottom: 18px; }
     .status-header-block { display: flex; flex-direction: column; gap: 9px; }
     .status-header-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; color: var(--ink-muted); }
@@ -2653,34 +2662,48 @@ Thank you in advance.</textarea>
       const month = inst.centerDate.getMonth();
       const monthLabel = inst.centerDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
-      let overdue = 0, duesoon = 0, upcoming = 0, overdueCount = 0, duesoonCount = 0, upcomingCount = 0;
-      // Projects with no payment plan and no manual override get an
-      // auto-estimated amount (same convention as the "*" chips on the
-      // calendar below). We keep these in the totals — excluding them
-      // would understate what's actually expected to be invoiced — but
-      // track them separately so the totals are never a mystery.
-      let estimatedAmt = 0, estimatedCount = 0;
+      // Collect one entry per invoice event this month (rather than just
+      // running totals) so each box can list exactly which projects make
+      // up its number on hover — including which ones are estimated.
+      const entries = { overdue: [], duesoon: [], upcoming: [] };
       const estimatedCodes = [];
       (inst.data || []).forEach(p => {
         getProjectInvoiceEvents(p).forEach(ev => {
           if (!ev.date || ev.invoiced) return;
           if (ev.date.getFullYear() !== year || ev.date.getMonth() !== month) return;
           const status = getStatusForDate(ev.date);
-          if (status === 'OVERDUE') { overdue += ev.amount; overdueCount++; }
-          else if (status === 'DUE SOON') { duesoon += ev.amount; duesoonCount++; }
-          else { upcoming += ev.amount; upcomingCount++; }
-          if (!ev.isPlan && !ev.isManual) {
-            estimatedAmt += ev.amount;
-            estimatedCount++;
-            const code = p['Project Code'];
-            if (!estimatedCodes.includes(code)) estimatedCodes.push(code);
-          }
+          const isEstimate = !ev.isPlan && !ev.isManual;
+          const entry = { code: p['Project Code'], amount: ev.amount, date: ev.date, isEstimate };
+          if (status === 'OVERDUE') entries.overdue.push(entry);
+          else if (status === 'DUE SOON') entries.duesoon.push(entry);
+          else entries.upcoming.push(entry);
+          if (isEstimate && !estimatedCodes.includes(p['Project Code'])) estimatedCodes.push(p['Project Code']);
         });
       });
+      [entries.overdue, entries.duesoon, entries.upcoming].forEach(list => list.sort((a, b) => a.date - b.date));
+      const allEntries = [...entries.overdue, ...entries.duesoon, ...entries.upcoming].sort((a, b) => a.date - b.date);
 
+      const sum = list => list.reduce((s, e) => s + e.amount, 0);
+      const estimatedAmt = allEntries.filter(e => e.isEstimate).reduce((s, e) => s + e.amount, 0);
+      const overdue = sum(entries.overdue), duesoon = sum(entries.duesoon), upcoming = sum(entries.upcoming);
       const total = overdue + duesoon + upcoming;
-      const totalCount = overdueCount + duesoonCount + upcomingCount;
-      const estLine = estimatedAmt > 0 ? `<div class="est">${formatCurrency(estimatedAmt)} est. (${estimatedCount})</div>` : '';
+      const totalCount = allEntries.length;
+      const estLine = estimatedAmt > 0 ? `<div class="est">${formatCurrency(estimatedAmt)} est. (${estimatedCodes.length})</div>` : '';
+
+      // Hover tooltip listing each entry's project code, amount, and
+      // whether it's estimated — built once per box from its own list.
+      function tooltipHtml(title, list) {
+        if (!list.length) {
+          return `<div class="cal-month-summary-tooltip"><div class="cal-month-summary-tooltip-title">${escapeHtml(title)}</div><div class="cal-month-summary-tooltip-empty">Nothing scheduled</div></div>`;
+        }
+        const rows = list.map(e => `
+          <div class="cal-month-summary-tooltip-row">
+            <span>${escapeHtml(e.code)}</span>
+            <span>${formatCurrency(e.amount)}${e.isEstimate ? ' <span class="est-tag">(estimated)</span>' : ''}</span>
+          </div>
+        `).join('');
+        return `<div class="cal-month-summary-tooltip"><div class="cal-month-summary-tooltip-title">${escapeHtml(title)}</div>${rows}</div>`;
+      }
 
       box.innerHTML = `
         <div class="cal-month-summary-title">Scheduled to invoice — ${monthLabel}</div>
@@ -2690,21 +2713,25 @@ Thank you in advance.</textarea>
             <div class="value">${formatCurrency(total)}</div>
             <div class="sub">${totalCount} pending invoice${totalCount === 1 ? '' : 's'}</div>
             ${estLine}
+            ${tooltipHtml('All Projects — ' + monthLabel, allEntries)}
           </div>
           <div class="cal-month-summary-box overdue">
             <div class="label">Overdue</div>
             <div class="value">${formatCurrency(overdue)}</div>
-            <div class="sub">${overdueCount} project${overdueCount === 1 ? '' : 's'}</div>
+            <div class="sub">${entries.overdue.length} project${entries.overdue.length === 1 ? '' : 's'}</div>
+            ${tooltipHtml('Overdue — ' + monthLabel, entries.overdue)}
           </div>
           <div class="cal-month-summary-box duesoon">
             <div class="label">Due Soon</div>
             <div class="value">${formatCurrency(duesoon)}</div>
-            <div class="sub">${duesoonCount} project${duesoonCount === 1 ? '' : 's'}</div>
+            <div class="sub">${entries.duesoon.length} project${entries.duesoon.length === 1 ? '' : 's'}</div>
+            ${tooltipHtml('Due Soon — ' + monthLabel, entries.duesoon)}
           </div>
           <div class="cal-month-summary-box upcoming">
             <div class="label">Upcoming</div>
             <div class="value">${formatCurrency(upcoming)}</div>
-            <div class="sub">${upcomingCount} project${upcomingCount === 1 ? '' : 's'}</div>
+            <div class="sub">${entries.upcoming.length} project${entries.upcoming.length === 1 ? '' : 's'}</div>
+            ${tooltipHtml('Upcoming — ' + monthLabel, entries.upcoming)}
           </div>
         </div>
         ${estimatedCodes.length ? `
