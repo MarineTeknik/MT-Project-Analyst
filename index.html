@@ -282,8 +282,11 @@
     .pschedule-title { font-size: 10px; font-weight: 700; color: var(--navy-700); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
     .pschedule-warn { background: var(--duesoon-bg); color: var(--duesoon-dark, var(--duesoon)); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
     .pschedule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .pschedule-table thead { background: none; position: static; }
-    .pschedule-table th { background: none; text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-muted); font-weight: 700; padding: 0 8px 8px; border-bottom: none; cursor: default; }
+    .pschedule-table thead { position: static; }
+    .pschedule-table th { background: var(--navy-800); color: #ffffff; text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; padding: 8px; border-bottom: none; cursor: default; }
+    .pschedule-table th:first-child { border-radius: 6px 0 0 6px; }
+    .pschedule-table th:last-child { border-radius: 0 6px 6px 0; }
+    .pschedule-table th.pschedule-center, .pschedule-table td.pschedule-center { text-align: center; }
     .pschedule-table td { padding: 8px; border-top: 1px solid var(--border); color: var(--ink-soft); }
     .pschedule-table tr:first-child td { border-top: none; }
     .pschedule-amt { text-align: right; font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -3467,10 +3470,10 @@ Thank you in advance.</textarea>
         return `
           <tr>
             <td>${escapeHtml(ev.label)}</td>
-            <td>${pctLabel}</td>
-            <td>${dateLabel}</td>
+            <td class="pschedule-center">${pctLabel}</td>
+            <td class="pschedule-center">${dateLabel}</td>
             <td class="pschedule-amt">${formatCurrency(ev.amount)}</td>
-            <td>${ev.invoiced ? '<span class="pschedule-done">✓ Invoiced</span>' : ''}</td>
+            <td class="pschedule-center">${ev.invoiced ? '<span class="pschedule-done">✓ Invoiced</span>' : ''}</td>
           </tr>
         `;
       }).join('');
@@ -3480,7 +3483,7 @@ Thank you in advance.</textarea>
           <div class="pschedule-title">Payment Schedule</div>
           ${warnHtml}
           <table class="pschedule-table">
-            <thead><tr><th>Installment</th><th>Type</th><th>Date</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Installment</th><th class="pschedule-center">Type</th><th class="pschedule-center">Date</th><th style="text-align:right">Amount</th><th class="pschedule-center"></th></tr></thead>
             <tbody>${rowsHtml}</tbody>
           </table>
         </div>
