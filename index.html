@@ -51,7 +51,8 @@
     .tab.active { color: var(--navy-700); border-bottom-color: var(--navy-700); }
     .tab-group-label { display: flex; align-items: center; padding: 0 10px 0 18px; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--ink-muted); opacity: 0.7; white-space: nowrap; }
     .tab-group-label:first-child { padding-left: 0; }
-    .home-split { display: grid; grid-template-columns: 380px 1fr; min-height: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 4px; }
+    #page-home.active { display: flex; flex-direction: column; }
+    .home-split { display: grid; grid-template-columns: 380px 1fr; flex: 1; min-height: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 4px; }
     .home-left { background: var(--bg); border-right: 1px solid var(--border); padding: 56px 40px; display: flex; flex-direction: column; }
     .home-left h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 12px; }
     .home-left p { margin: 0; color: var(--ink-muted); font-size: 14.5px; line-height: 1.6; }
@@ -1354,6 +1355,7 @@ Thank you in advance.</textarea>
         setPasswordScreen.style.display = 'none';
         loginScreen.style.display = 'none';
         appShell.style.display = 'block';
+        sizeHomePage();
 
         const emailEl = document.getElementById('currentUserEmail');
         if (emailEl) emailEl.textContent = session.user.email || '';
@@ -2291,6 +2293,22 @@ Thank you in advance.</textarea>
     // group is visible in the bar (Home shows neither/no bar at all).
     const TAB_MODE = { tracker: 'workspace', amounts: 'workspace', dashboard: 'executive', status: 'executive' };
 
+    // Stretches the landing page to fill the viewport below the sticky
+    // header instead of leaving dead space — measured rather than a
+    // fixed px value since the header's height varies (email/last-updated
+    // text length, mobile stacking).
+    function sizeHomePage() {
+      const page = document.getElementById('page-home');
+      const header = document.querySelector('.header');
+      const contentEl = document.querySelector('.content');
+      if (!page || !header || !contentEl) return;
+      const headerH = header.getBoundingClientRect().height;
+      const cs = getComputedStyle(contentEl);
+      const contentPad = parseFloat(cs.paddingTop || 0) + parseFloat(cs.paddingBottom || 0);
+      page.style.minHeight = Math.max(360, window.innerHeight - headerH - contentPad) + 'px';
+    }
+    window.addEventListener('resize', sizeHomePage);
+
     function switchTab(tab) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -2300,6 +2318,7 @@ Thank you in advance.</textarea>
       if (tabBtn) tabBtn.classList.add('active');
       const tabsBar = document.getElementById('tabsBar');
       if (tabsBar) tabsBar.dataset.mode = TAB_MODE[tab] || '';
+      if (tab === 'home') sizeHomePage();
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'amounts') renderAmountsTable();
       if (tab === 'status') renderProjectStatusDashboard();
