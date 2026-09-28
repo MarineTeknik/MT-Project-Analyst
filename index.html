@@ -328,7 +328,7 @@
     @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center; }
     .modal.active { display: flex; }
-    .modal-content { background: var(--surface); border-radius: 20px; padding: 34px; max-width: 500px; width: 90%; box-shadow: var(--shadow-lg); }
+    .modal-content { background: var(--surface); border-radius: 20px; padding: 34px; max-width: 500px; width: 90%; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
     .modal-header h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; color: var(--ink); }
     .modal-header p { font-size: 13px; color: var(--ink-muted); margin-bottom: 18px; }
     .option-group { margin-bottom: 18px; }
@@ -1043,7 +1043,7 @@
     <div class="modal-content" style="max-width: 560px;">
       <div class="modal-header">
         <h2>Export Tracker Report</h2>
-        <p>Choose what to include, then pick a format. Leave everything unchecked to include all projects.</p>
+        <p>Choose what to include, narrow by Status/PM if needed, then pick a format. Leave everything unchecked/set to "All" to include all projects.</p>
       </div>
       <div class="option-group">
         <label>Include</label>
@@ -1091,6 +1091,33 @@
         </div>
       </div>
       <div class="option-group">
+        <label>Narrow By Status</label>
+        <div class="option">
+          <input type="radio" id="rpt-status-all" name="reportStatus" value="" checked>
+          <div class="option-text">
+            <div class="option-title">All Statuses</div>
+          </div>
+        </div>
+        <div class="option">
+          <input type="radio" id="rpt-status-open" name="reportStatus" value="open">
+          <div class="option-text">
+            <div class="option-title">Open</div>
+          </div>
+        </div>
+        <div class="option">
+          <input type="radio" id="rpt-status-completed" name="reportStatus" value="completed">
+          <div class="option-text">
+            <div class="option-title">Completed</div>
+          </div>
+        </div>
+      </div>
+      <div class="option-group">
+        <label>Narrow By Project Manager</label>
+        <select id="rptPmSelect" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--ink);">
+          <option value="">All PMs</option>
+        </select>
+      </div>
+      <div class="option-group">
         <label>Format</label>
         <div class="option">
           <input type="radio" id="fmt-excel" name="exportFormat" value="excel" checked>
@@ -1110,7 +1137,7 @@
           <input type="radio" id="fmt-weekly" name="exportFormat" value="weekly">
           <div class="option-text">
             <div class="option-title">Weekly Management Summary (.pdf)</div>
-            <div class="option-desc">One report pulling key stats and priority items from Tracker, Invoice Scheduling, Payment Terms, and Project Status — scoped to your current Tracker filters (filter buttons, PM, Status, search), not the Include filters above</div>
+            <div class="option-desc">One report pulling key stats and priority items from Tracker, Invoice Scheduling, Payment Terms, and Project Status — scoped to the Include/Status/PM filters above, same as the other formats</div>
           </div>
         </div>
       </div>
@@ -2092,21 +2119,6 @@ Thank you in advance.</textarea>
       }
 
       return filtered;
-    }
-
-    // Plain-text summary of the active Tracker filters, for the Weekly
-    // Management Summary PDF header so the report is self-documenting.
-    function getTrackerFilterSummary() {
-      const parts = [];
-      if (!currentFilter.includes('all')) {
-        const labels = { overdue: 'Overdue', duesoon: 'Due Soon', upcoming: 'Upcoming', nodate: 'No Due Date', contracts: 'Contracts', estimation: 'Estimation' };
-        parts.push(currentFilter.map(f => labels[f] || f).join(' + '));
-      }
-      if (currentPM) parts.push('PM: ' + currentPM);
-      if (trackerStatusFilter) parts.push(trackerStatusFilter === 'open' ? 'Open' : 'Completed');
-      const search = document.getElementById('searchInput')?.value;
-      if (search) parts.push(`Search: "${search}"`);
-      return parts.length ? parts.join('  •  ') : 'All Projects';
     }
 
     function filterTable() {
@@ -3772,7 +3784,17 @@ Thank you in advance.</textarea>
 
 
     function openExportModal() {
+      buildReportPMSelect();
       document.getElementById('exportModal').classList.add('active');
+    }
+
+    function buildReportPMSelect() {
+      const select = document.getElementById('rptPmSelect');
+      if (!select) return;
+      const currentValue = select.value;
+      const pms = Array.from(new Set(projects.map(p => p['Person Responsible'] || '(None)'))).sort();
+      select.innerHTML = '<option value="">All PMs</option>' + pms.map(pm => `<option value="${escapeHtml(pm)}">${escapeHtml(pm)}</option>`).join('');
+      select.value = pms.includes(currentValue) ? currentValue : '';
     }
 
     function closeExportModal() {
@@ -3810,16 +3832,51 @@ Thank you in advance.</textarea>
       return Array.from(document.querySelectorAll('input[name="reportFilter"]:checked')).map(el => el.value);
     }
 
+    function getReportStatusFilter() {
+      const el = document.querySelector('input[name="reportStatus"]:checked');
+      return el ? el.value : ''; // '' | 'open' | 'completed'
+    }
+
+    function getReportPMFilter() {
+      const el = document.getElementById('rptPmSelect');
+      return el ? el.value : '';
+    }
+
+    // Status/PM narrow whatever the Include checkboxes select — applied
+    // on top of, not instead of, the category filters below.
+    function narrowByReportStatusAndPM(rows) {
+      const statusF = getReportStatusFilter();
+      const pmF = getReportPMFilter();
+      let out = rows;
+      if (statusF) out = out.filter(p => (p['Status'] || 'Open').toLowerCase() === statusF);
+      if (pmF) out = out.filter(p => (p['Person Responsible'] || '(None)') === pmF);
+      return out;
+    }
+
     function getReportSections() {
       const selected = getSelectedReportFilters();
       if (!selected.length) {
-        return [{ key: 'all', label: 'All Projects', data: projects.slice() }];
+        return [{ key: 'all', label: 'All Projects', data: narrowByReportStatusAndPM(projects.slice()) }];
       }
       return selected.map(key => ({
         key,
         label: REPORT_FILTER_LABELS[key],
-        data: projects.filter(p => matchesReportFilter(p, key))
+        data: narrowByReportStatusAndPM(projects.filter(p => matchesReportFilter(p, key)))
       }));
+    }
+
+    // Plain-text summary of the active Include/Status/PM filters, for
+    // the Weekly Management Summary PDF header so the report is
+    // self-documenting.
+    function getReportFilterSummary() {
+      const selected = getSelectedReportFilters();
+      const parts = [];
+      parts.push(selected.length ? selected.map(k => REPORT_FILTER_LABELS[k]).join(' + ') : 'All Projects');
+      const statusF = getReportStatusFilter();
+      if (statusF) parts.push(statusF === 'open' ? 'Open' : 'Completed');
+      const pmF = getReportPMFilter();
+      if (pmF) parts.push('PM: ' + pmF);
+      return parts.join('  •  ');
     }
 
     function reportFileLabel(sections) {
@@ -4092,18 +4149,22 @@ Thank you in advance.</textarea>
     // ============================================================
     // Weekly Management Summary — one PDF pulling key stats and
     // priority items from every dashboard (Tracker, Invoice
-    // Scheduling, Payment Terms, Project Status). Scoped to whatever
-    // is currently filtered on the Tracker (filter buttons, PM,
-    // Status, search) — NOT the Include checkboxes in this modal,
-    // which are a separate mechanism for the Excel/PDF exports above.
+    // Scheduling, Payment Terms, Project Status). Scoped to the same
+    // Include/Status/PM filters as the Excel and PDF exports above,
+    // so all three formats in this modal stay consistent.
     // ============================================================
     function generateWeeklySummaryPDF() {
-      const data = getTrackerFilteredProjects();
+      const sections = getReportSections();
+      const seen = new Set();
+      const data = [];
+      sections.forEach(s => s.data.forEach(p => {
+        if (!seen.has(p['Project Code'])) { seen.add(p['Project Code']); data.push(p); }
+      }));
       if (!data.length) {
-        showToast('No projects match your current Tracker filters', 'error');
+        showToast('No projects match the selected filters', 'error');
         return;
       }
-      const filterSummary = getTrackerFilterSummary();
+      const filterSummary = getReportFilterSummary();
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
