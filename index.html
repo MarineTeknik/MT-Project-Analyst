@@ -90,7 +90,7 @@
     .table-container { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); }
     .table-split { display: flex; align-items: flex-start; }
     .table-frozen { flex: 0 0 auto; overflow: hidden; border-right: 2px solid var(--navy-700); box-shadow: 3px 0 8px rgba(34, 58, 94, 0.10); position: relative; z-index: 2; }
-    .table-frozen table { width: 430px; }
+    .table-frozen table { width: 490px; }
     .table-scroll { flex: 1 1 auto; overflow-x: auto; min-width: 0; }
     table { border-collapse: separate; border-spacing: 0; font-size: 12px; table-layout: fixed; }
     .table-scroll table { width: 100%; }
@@ -110,7 +110,7 @@
     .table-scroll th:nth-child(14), .table-scroll td:nth-child(14) { width: 70px; }
     .table-frozen th:nth-child(1), .table-frozen td:nth-child(1) { width: 130px; }
     .table-frozen th:nth-child(2), .table-frozen td:nth-child(2) { width: 190px; }
-    .table-frozen th:nth-child(3), .table-frozen td:nth-child(3) { width: 110px; }
+    .table-frozen th:nth-child(3), .table-frozen td:nth-child(3) { width: 170px; }
     thead { background: var(--navy-800); position: sticky; top: 0; z-index: 3; }
     th { color: #F3F8FD; padding: 12px 14px; text-align: center; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; border-bottom: 2px solid var(--brass); cursor: pointer; user-select: none; overflow: hidden; text-overflow: ellipsis; }
     th:hover { background: var(--navy-700); }
@@ -549,7 +549,7 @@
                 <tr>
                   <th style="width:130px" onclick="sortBy('Project Code')">Project Code</th>
                   <th style="width:190px" onclick="sortBy('Project Name')">Project</th>
-                  <th style="width:110px" onclick="sortBy('Person Responsible')">PM</th>
+                  <th style="width:170px" onclick="sortBy('Person Responsible')">PM</th>
                 </tr>
               </thead>
               <tbody id="tableBodyFrozen">
@@ -1905,9 +1905,13 @@ Thank you in advance.</textarea>
       return month + '/' + day + '/' + year;
     }
 
+    // Counts reflect the other active filters (status, quick filters, search)
+    // so "All (N)" and each PM's count match what selecting them would
+    // actually show, not the full unfiltered dataset.
     function buildPMDropdown() {
+      const scoped = getTrackerFilteredProjects(true);
       const pms = {};
-      projects.forEach(p => {
+      scoped.forEach(p => {
         const pm = p['Person Responsible'] || '(None)';
         pms[pm] = (pms[pm] || 0) + 1;
       });
@@ -1916,7 +1920,7 @@ Thank you in advance.</textarea>
       const menu = document.getElementById('pmMenu');
       menu.innerHTML = `
         <div class="dropdown-item ${!currentPM ? 'selected' : ''}" onclick="selectPM(null)">
-          <span style="color:#b8902e">✓</span> All (${projects.length})
+          <span style="color:#b8902e">✓</span> All (${scoped.length})
         </div>
       ` + sorted.map(([pm, count]) => `
         <div class="dropdown-item ${currentPM === pm ? 'selected' : ''}" onclick="selectPM('${pm.replace(/'/g, "\\'")}')">
@@ -2008,7 +2012,7 @@ Thank you in advance.</textarea>
     // Shared by the on-screen Tracker table and the Weekly Management
     // Summary PDF, so the report always matches whatever's actually
     // showing on Tracker — same filter buttons, PM, Status, and search.
-    function getTrackerFilteredProjects() {
+    function getTrackerFilteredProjects(excludePM) {
       const search = document.getElementById('searchInput').value.toLowerCase();
       let filtered = projects.slice();
 
@@ -2026,7 +2030,7 @@ Thank you in advance.</textarea>
         });
       }
 
-      if (currentPM) {
+      if (currentPM && !excludePM) {
         filtered = filtered.filter(p => (p['Person Responsible'] || '(None)') === currentPM);
       }
 
@@ -2080,6 +2084,7 @@ Thank you in advance.</textarea>
 
       renderTableRows(filtered);
       updateKPIs(filtered);
+      buildPMDropdown();
     }
 
     function renderTableRows(rows) {
@@ -2097,8 +2102,8 @@ Thank you in advance.</textarea>
         return `
           <tr data-row="${i}">
             <td><strong>${escapeHtml(code)}</strong></td>
-            <td>${escapeHtml(p['Project Name'])}</td>
-            <td>${escapeHtml(p['Person Responsible'])}</td>
+            <td title="${escapeHtml(p['Project Name'])}">${escapeHtml(p['Project Name'])}</td>
+            <td title="${escapeHtml(p['Person Responsible'])}">${escapeHtml(p['Person Responsible'])}</td>
           </tr>
         `;
       }).join('');
