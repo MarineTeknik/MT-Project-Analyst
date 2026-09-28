@@ -51,17 +51,23 @@
     .tab.active { color: var(--navy-700); border-bottom-color: var(--navy-700); }
     .tab-group-label { display: flex; align-items: center; padding: 0 10px 0 18px; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--ink-muted); opacity: 0.7; white-space: nowrap; }
     .tab-group-label:first-child { padding-left: 0; }
-    .home-hero { text-align: center; padding: 36px 20px 8px; }
-    .home-hero h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
-    .home-hero p { font-size: 13.5px; color: var(--ink-muted); }
-    .home-mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; max-width: 900px; margin: 32px auto 0; padding: 0 20px 40px; }
-    .home-mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px 28px; box-shadow: var(--shadow-sm); cursor: pointer; transition: all 0.2s ease; text-align: left; }
-    .home-mode-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--navy-700); }
-    .home-mode-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 18px; }
-    .home-mode-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
-    .home-mode-desc { font-size: 12.5px; color: var(--ink-muted); line-height: 1.6; margin-bottom: 20px; }
-    .home-mode-cta { font-size: 12.5px; font-weight: 700; color: var(--navy-700); display: flex; align-items: center; gap: 6px; }
-    .home-mode-card:hover .home-mode-cta { color: var(--brass-dark); }
+    .home-split { display: grid; grid-template-columns: 380px 1fr; min-height: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); margin-top: 4px; }
+    .home-left { background: var(--bg); border-right: 1px solid var(--border); padding: 56px 40px; display: flex; flex-direction: column; }
+    .home-left h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 12px; }
+    .home-left p { margin: 0; color: var(--ink-muted); font-size: 14.5px; line-height: 1.6; }
+    .home-wave { margin-top: auto; width: 100%; color: var(--navy-300); }
+    .home-right { padding: 24px clamp(24px, 5vw, 56px); display: flex; flex-direction: column; justify-content: center; }
+    .home-go { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; padding: 28px 8px; border-bottom: 1px solid var(--border); transition: padding 0.2s ease, background 0.2s ease; }
+    .home-go:first-child { border-top: 1px solid var(--border); }
+    .home-go:hover { padding-left: 18px; background: var(--bg); }
+    .home-go:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 3px; }
+    .home-go-icon { width: 52px; height: 52px; color: var(--navy-700); flex-shrink: 0; }
+    .home-go-icon svg { width: 38px; height: 38px; display: block; }
+    .home-go h2 { margin: 0 0 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 700; color: var(--ink); }
+    .home-go p { margin: 0; color: var(--ink-muted); font-size: 13.5px; line-height: 1.55; max-width: 52ch; }
+    .home-go-arrow { width: 46px; height: 46px; border-radius: 999px; background: var(--navy-800); color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s ease; }
+    .home-go-arrow svg { width: 20px; height: 20px; display: block; }
+    .home-go:hover .home-go-arrow { background: var(--brass-dark); }
     .content { padding: 26px 24px; max-width: 100%; margin: 0 auto; }
     .page { display: none; }
     .page.active { display: block; }
@@ -373,6 +379,12 @@
       .status-header { grid-template-columns: 1fr; }
       table { font-size: 11px; }
       th, td { padding: 8px 10px; }
+      .home-split { grid-template-columns: 1fr; }
+      .home-left { padding: 32px 24px 20px; border-right: none; border-bottom: 1px solid var(--border); }
+      .home-wave { display: none; }
+      .home-right { padding: 8px 20px 32px; }
+      .home-go { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+      .home-go-arrow { display: none; }
     }
   </style>
 </head>
@@ -471,22 +483,33 @@
   <div class="content">
     <!-- Home / Landing Page -->
     <div class="page active" id="page-home">
-      <div class="home-hero">
-        <h1>Welcome to MarineTeknik Project Analyst</h1>
-        <p>Choose where you'd like to go.</p>
-      </div>
-      <div class="home-mode-grid">
-        <div class="home-mode-card" onclick="switchTab('tracker')">
-          <div class="home-mode-icon" style="background:#D0E1F2;color:#4D79A8;">🛠</div>
-          <div class="home-mode-title">Workspace</div>
-          <div class="home-mode-desc">Tracker and Invoice Amounts — manage project data, payment plans, finance notes, and imports.</div>
-          <div class="home-mode-cta">Enter Workspace →</div>
+      <div class="home-split">
+        <div class="home-left">
+          <h1>Welcome to Project Analyst</h1>
+          <p>Choose where you'd like to go. Everything is synced from the latest Business Central import.</p>
+          <svg class="home-wave" viewBox="0 0 300 80" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M0 50 Q 37 30 75 50 T 150 50 T 225 50 T 300 50"/>
+            <path d="M0 64 Q 37 44 75 64 T 150 64 T 225 64 T 300 64" opacity=".6"/>
+            <path d="M0 36 Q 37 16 75 36 T 150 36 T 225 36 T 300 36" opacity=".35"/>
+          </svg>
         </div>
-        <div class="home-mode-card" onclick="switchTab('dashboard')">
-          <div class="home-mode-icon" style="background:#fef0d6;color:#b45309;">📊</div>
-          <div class="home-mode-title">Executive Overview</div>
-          <div class="home-mode-desc">Invoice Scheduler and Project Status — portfolio health, invoice forecasting, and project timelines.</div>
-          <div class="home-mode-cta">Enter Executive Overview →</div>
+        <div class="home-right">
+          <button class="home-go" type="button" onclick="switchTab('tracker')">
+            <span class="home-go-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/></svg></span>
+            <span>
+              <h2>Workspace</h2>
+              <p>Tracker and Invoice Amounts. Manage project data, payment terms, finance notes and imports.</p>
+            </span>
+            <span class="home-go-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
+          </button>
+          <button class="home-go" type="button" onclick="switchTab('dashboard')">
+            <span class="home-go-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>
+            <span>
+              <h2>Executive Overview</h2>
+              <p>Invoice Scheduler and Project Status. Portfolio health, invoice forecasting and project timelines.</p>
+            </span>
+            <span class="home-go-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
+          </button>
         </div>
       </div>
     </div>
