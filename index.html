@@ -2971,27 +2971,51 @@ Thank you in advance.</textarea>
     }
 
     // Shared by renderProjectStatusDashboard() and computeGanttItems()
-    // so the on-screen filters and the PDF export always agree.
-    function matchesProjectStatusFilters(p, pctInvoiced) {
+    // so the on-screen filters and the PDF export always agree. excludePM
+    // lets the PM dropdown itself scope its counts to the *other* active
+    // filters without also filtering by the PM currently selected.
+    function matchesProjectStatusFilters(p, pctInvoiced, excludePM) {
       const pStatus = (p['Status'] || 'Open').toLowerCase();
       if (statusStatusFilter.size > 0 && !statusStatusFilter.has(pStatus)) return false;
       if (statusReadyToCloseOnly && !(pctInvoiced >= 100 && pStatus === 'open')) return false;
-      if (statusPM && (p['Person Responsible'] || '(None)') !== statusPM) return false;
+      if (statusPM && !excludePM && (p['Person Responsible'] || '(None)') !== statusPM) return false;
       return true;
     }
 
+    // Shared by renderProjectStatusDashboard(), computeGanttItems(), and
+    // buildStatusPMDropdown() — one place applies Year / Project Value /
+    // % Invoiced / Status / PM / Ready-to-Close so they can never drift
+    // apart from each other.
+    function getProjectStatusFilteredProjects(excludePM) {
+      const valueRange = STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0];
+      const pctRange = STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0];
+      return projects.filter(p => {
+        if (statusYear && getProjectYearFromCode(p['Project Code']) !== statusYear) return false;
+        const val = p['Project Value'] || 0;
+        if (val < valueRange.min || val >= valueRange.max) return false;
+        const pctInvoiced = p['% invoiced'] || 0;
+        if (pctInvoiced < pctRange.min || pctInvoiced >= pctRange.max) return false;
+        if (!matchesProjectStatusFilters(p, pctInvoiced, excludePM)) return false;
+        return true;
+      });
+    }
+
+    // Counts reflect the other active filters (Year, Value, % Invoiced,
+    // Status, Ready-to-Close) so "All (N)" and each PM's count match what
+    // selecting them would actually show, not the full unfiltered dataset.
     function buildStatusPMDropdown() {
       const menu = document.getElementById('statusPmMenu');
       if (!menu) return;
+      const scoped = getProjectStatusFilteredProjects(true);
       const pms = {};
-      projects.forEach(p => {
+      scoped.forEach(p => {
         const pm = p['Person Responsible'] || '(None)';
         pms[pm] = (pms[pm] || 0) + 1;
       });
       const sorted = Object.entries(pms).sort((a, b) => b[1] - a[1]);
       menu.innerHTML = `
         <div class="dropdown-item ${!statusPM ? 'selected' : ''}" onclick="selectStatusPM(null)">
-          <span style="color:#b8902e">✓</span> All (${projects.length})
+          <span style="color:#b8902e">✓</span> All (${scoped.length})
         </div>
       ` + sorted.map(([pm, count]) => `
         <div class="dropdown-item ${statusPM === pm ? 'selected' : ''}" onclick="selectStatusPM('${pm.replace(/'/g, "\\'")}')">
@@ -3047,17 +3071,7 @@ Thank you in advance.</textarea>
       buildStatusStatusDropdown();
       buildStatusPMDropdown();
 
-      const valueRange = STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0];
-      const pctRange = STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0];
-      const dashData = projects.filter(p => {
-        if (statusYear && getProjectYearFromCode(p['Project Code']) !== statusYear) return false;
-        const val = p['Project Value'] || 0;
-        if (val < valueRange.min || val >= valueRange.max) return false;
-        const pctInvoiced = p['% invoiced'] || 0;
-        if (pctInvoiced < pctRange.min || pctInvoiced >= pctRange.max) return false;
-        if (!matchesProjectStatusFilters(p, pctInvoiced)) return false;
-        return true;
-      });
+      const dashData = getProjectStatusFilteredProjects();
 
       renderStatusKpis(dashData);
       renderStatusHeader(dashData);
@@ -3217,17 +3231,7 @@ Thank you in advance.</textarea>
     // PDF export so it works whether or not the Project Status tab has
     // actually been visited/rendered yet.
     function computeGanttItems() {
-      const valueRange = STATUS_VALUE_PRESETS[statusValueRangeIndex] || STATUS_VALUE_PRESETS[0];
-      const pctRange = STATUS_PCT_INVOICED_PRESETS[statusPctInvoicedIndex] || STATUS_PCT_INVOICED_PRESETS[0];
-      const dashData = projects.filter(p => {
-        if (statusYear && getProjectYearFromCode(p['Project Code']) !== statusYear) return false;
-        const val = p['Project Value'] || 0;
-        if (val < valueRange.min || val >= valueRange.max) return false;
-        const pctInvoiced = p['% invoiced'] || 0;
-        if (pctInvoiced < pctRange.min || pctInvoiced >= pctRange.max) return false;
-        if (!matchesProjectStatusFilters(p, pctInvoiced)) return false;
-        return true;
-      });
+      const dashData = getProjectStatusFilteredProjects();
       return dashData
         .map(p => ({
           code: p['Project Code'],
