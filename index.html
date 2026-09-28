@@ -157,7 +157,8 @@
     .cal-cell.cal-today .cal-daynum { color: var(--brass-dark); font-weight: 700; }
     .cal-daynum { font-weight: 500; font-size: 12px; color: var(--ink-muted); text-align: right; margin-bottom: 4px; }
     .cal-codes { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-    .cal-code { display: block; padding: 2.5px 5px; border-radius: 4px; cursor: default; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 8.5px; font-weight: 700; color: #ffffff; line-height: 1.35; }
+    .cal-code { display: block; padding: 2.5px 5px; border-radius: 4px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 8.5px; font-weight: 700; color: #ffffff; line-height: 1.35; transition: filter 0.1s ease; }
+    .cal-code:hover { filter: brightness(1.12); }
     .cal-code-overdue { background: var(--overdue); }
     .cal-code-duesoon { background: var(--duesoon); }
     .cal-code-upcoming { background: var(--upcoming); }
@@ -277,6 +278,15 @@
     .gantt-detail-progress { display: flex; align-items: center; gap: 10px; }
     .gantt-detail-progress .status-progress-track { max-width: none; }
     .gantt-detail-notes { font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; white-space: pre-wrap; word-break: break-word; background: var(--bg); border-radius: 8px; padding: 10px 12px; border-left: 3px solid var(--brass); }
+    .pschedule { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .pschedule-title { font-size: 10px; font-weight: 700; color: var(--navy-700); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+    .pschedule-warn { background: var(--duesoon-bg); color: var(--duesoon-dark, var(--duesoon)); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    .pschedule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .pschedule-table th { text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-muted); font-weight: 700; padding: 0 8px 8px; }
+    .pschedule-table td { padding: 8px; border-top: 1px solid var(--border); color: var(--ink-soft); }
+    .pschedule-table tr:first-child td { border-top: none; }
+    .pschedule-amt { text-align: right; font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .pschedule-done { color: var(--upcoming); font-weight: 700; font-size: 11.5px; white-space: nowrap; }
     .plan-set-badge { font-size: 11px; margin-left: 5px; cursor: default; }
     .plan-mode-tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
     .plan-mode-tab { flex: 1; padding: 9px 10px; border: none; border-radius: 8px; background: transparent; color: var(--ink-muted); font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; font-family: inherit; }
@@ -900,16 +910,18 @@
     </div>
   </div>
 
-  <!-- Gantt Row Detail Modal -->
-  <div class="modal" id="ganttDetailModal">
-    <div class="modal-content" style="max-width:560px;">
+  <!-- Project Detail Modal — opened from the Gantt chart (row click) and
+       the Invoice Calendar (project chip click) -->
+  <div class="modal" id="projectDetailModal">
+    <div class="modal-content" style="max-width:660px;max-height:85vh;overflow-y:auto;">
       <div class="modal-header">
-        <h2 id="ganttDetailCode">—</h2>
-        <p id="ganttDetailName"></p>
+        <h2 id="projectDetailCode">—</h2>
+        <p id="projectDetailName"></p>
       </div>
-      <div class="gantt-detail-grid" id="ganttDetailGrid"></div>
+      <div class="gantt-detail-grid" id="projectDetailGrid"></div>
+      <div id="projectDetailScheduleWrap"></div>
       <div class="modal-footer">
-        <button class="btn-cancel" onclick="closeGanttDetailModal()">Close</button>
+        <button class="btn-cancel" onclick="closeProjectDetailModal()">Close</button>
       </div>
     </div>
   </div>
@@ -2567,7 +2579,8 @@ Thank you in advance.</textarea>
           const extra = sorted.length - shown.length;
           const codeSpans = shown.map(x => {
             const cls = x.status === 'OVERDUE' ? 'cal-code-overdue' : x.status === 'DUE SOON' ? 'cal-code-duesoon' : 'cal-code-upcoming';
-            return `<span class="cal-code ${cls}" title="${escapeHtml(buildProjectTooltip(x.p))}">${escapeHtml(x.p['Project Code'])} · ${escapeHtml(x.p['Person Responsible'] || 'Unassigned')}</span>`;
+            const codeAttr = escapeHtml(x.p['Project Code']).replace(/'/g, "\\'");
+            return `<span class="cal-code ${cls}" title="Click for full project details" onclick="openProjectDetail('${codeAttr}')">${escapeHtml(x.p['Project Code'])} · ${escapeHtml(x.p['Person Responsible'] || 'Unassigned')}</span>`;
           }).join('');
           const moreHtml = extra > 0 ? `<span class="cal-code-more">+${extra} more</span>` : '';
           codesHtml = `<div class="cal-codes">${codeSpans}${moreHtml}</div>`;
@@ -2585,52 +2598,6 @@ Thank you in advance.</textarea>
           </div>
         </div>
       `;
-    }
-
-    // Builds a full, multi-line tooltip from every relevant Tracker field
-    // for one project — shown when hovering a calendar chip. Includes the
-    // full payment terms breakdown (or the auto-estimate/override) so a
-    // hover shows exactly how the next invoice amount was arrived at.
-    function buildProjectTooltip(p) {
-      if (!p) return '';
-      const code = p['Project Code'];
-      const cm = comments[code] || {};
-      const fl = flags[code] || {};
-      const lines = [
-        `${code} — ${p['Project Name'] || '—'}`,
-        `Customer: ${p['Customer Name'] || '—'}`,
-        `Ship: ${p['Ship Name'] || '—'}`,
-        `PM: ${p['Person Responsible'] || 'Unassigned'}`,
-        `PO Number: ${p['PO Number'] || '—'}`,
-        `Reference: ${p['Your Reference'] || '—'}`,
-        `Status: ${p['Status'] || '—'}  |  Invoice Status: ${p.invoiceStatus || '—'}`,
-        `Project Start: ${formatDate(p['Project Start'])}   Project End: ${formatDate(p['Project End'])}`,
-        `Next Invoice Date: ${formatDate(p['Next Invoice Date'])}`,
-        `Project Value: ${formatCurrency(p['Project Value'])}`,
-        `Invoiced Value: ${formatCurrency(p['Invoiced Value'])}   (${(p['% invoiced'] || 0).toFixed(1)}%)`,
-        `Remaining Inv: ${formatCurrency(p['Remaining Inv'])}`
-      ];
-
-      const planStatus = getPaymentPlanStatus(p);
-      const events = getProjectInvoiceEvents(p);
-      if (planStatus === 'not_set') {
-        lines.push('---');
-        lines.push(`Next Invoice Estimate: ${formatCurrency(events[0].amount)} (auto-estimated — no payment terms set)`);
-      } else {
-        lines.push('---');
-        lines.push(planStatus === 'needs_revision' ? '⚠ Payment Terms — NEEDS REVISION (Project Value changed)' : 'Payment Terms:');
-        events.forEach(ev => {
-          const pctLabel = ev.amountType === 'fixed' ? 'Change Order' : `${ev.pct}%`;
-          const dateLabel = ev.date ? formatDateObj(ev.date) : 'no date';
-          const doneLabel = ev.invoiced ? ' ✓ Invoiced' : '';
-          lines.push(`  ${ev.label} (${pctLabel}) — ${dateLabel} — ${formatCurrency(ev.amount)}${doneLabel}`);
-        });
-      }
-
-      if (fl.contracts) lines.push('🚩 Flagged: Contracts');
-      if (fl.estimation) lines.push('🚩 Flagged: Estimation');
-      if (cm.finance) lines.push(`Finance Notes: ${cm.finance}`);
-      return lines.join('\n');
     }
 
     function renderInvoiceCalendar(instanceKey, dashData) {
@@ -3385,9 +3352,9 @@ Thank you in advance.</textarea>
       `;
     }
 
-    // Click-to-select a Gantt row: highlights it and opens a read-only
-    // detail panel for that project. Selection is a lightweight class
-    // toggle (not a re-render) so scroll position is preserved.
+    // Click-to-select a Gantt row: highlights it and opens the shared
+    // project detail panel. Selection is a lightweight class toggle (not
+    // a re-render) so scroll position is preserved.
     let ganttSelectedCode = null;
 
     function selectGanttRow(el, code) {
@@ -3395,15 +3362,19 @@ Thank you in advance.</textarea>
       if (outer) outer.querySelectorAll('.gantt-row.selected').forEach(r => r.classList.remove('selected'));
       el.classList.add('selected');
       ganttSelectedCode = code;
-      openGanttDetail(code);
+      openProjectDetail(code);
     }
 
-    function openGanttDetail(code) {
+    // Shared, read-only project detail modal — opened from a Gantt row
+    // click and from clicking a project chip on the Invoice Calendar.
+    // Replaces the old plain-text browser title tooltip on the calendar
+    // with a properly styled panel including the full payment schedule.
+    function openProjectDetail(code) {
       const p = projects.find(pr => pr['Project Code'] === code);
       if (!p) return;
 
-      document.getElementById('ganttDetailCode').textContent = code;
-      document.getElementById('ganttDetailName').textContent = p['Project Name'] || '';
+      document.getElementById('projectDetailCode').textContent = code;
+      document.getElementById('projectDetailName').textContent = p['Project Name'] || '';
 
       const pct = Math.min(100, Math.max(0, p['% invoiced'] || 0));
       const status = (p['Status'] || 'Open').toLowerCase();
@@ -3412,6 +3383,10 @@ Thank you in advance.</textarea>
       const cm = comments[code] || {};
 
       const rows = [
+        { label: 'Customer', value: escapeHtml(p['Customer Name'] || '—') },
+        { label: 'Ship', value: escapeHtml(p['Ship Name'] || '—') },
+        { label: 'PO Number', value: escapeHtml(p['PO Number'] || '—') },
+        { label: 'Reference', value: escapeHtml(p['Your Reference'] || '—') },
         { label: 'PM', value: escapeHtml(p['Person Responsible'] || 'Unassigned') },
         { label: 'Status', value: status === 'completed'
           ? `<span class="status-badge" style="background:var(--navy-100);color:var(--navy-800);">Completed</span>`
@@ -3421,9 +3396,15 @@ Thank you in advance.</textarea>
         { label: 'Next Invoice', value: `${formatDate(p['Next Invoice Date'])}${invStatus ? ` <span class="status-badge ${getStatusClass(invStatus)}">${invStatus}</span>` : ''}` },
         { label: 'Project Value', value: `<span class="gantt-mono">${formatCurrency(p['Project Value'])}</span>` },
         { label: 'Invoiced', value: `<span class="gantt-mono">${formatCurrency(p['Invoiced Value'])}</span>` },
-        { label: 'Remaining', value: `<span class="gantt-mono">${formatCurrency(p['Remaining Inv'])}</span>` },
-        { label: 'Flags', value: [fl.contracts ? '🚩 Contracts' : '', fl.estimation ? '🚩 Estimation' : ''].filter(Boolean).join('  ') || '—' }
+        { label: 'Remaining', value: `<span class="gantt-mono">${formatCurrency(p['Remaining Inv'])}</span>` }
       ];
+
+      const flagsHtml = (fl.contracts || fl.estimation) ? `
+        <div class="gantt-detail-item span2">
+          <div class="gantt-detail-label">Flags</div>
+          <div class="gantt-detail-value">${[fl.contracts ? '🚩 Contracts' : '', fl.estimation ? '🚩 Estimation' : ''].filter(Boolean).join('   ')}</div>
+        </div>
+      ` : '';
 
       const gridHtml = rows.map(r => `
         <div class="gantt-detail-item">
@@ -3438,19 +3419,66 @@ Thank you in advance.</textarea>
             <span class="gantt-detail-value">${pct.toFixed(0)}%</span>
           </div>
         </div>
-      ` + (cm.finance ? `
+      ` + flagsHtml + (cm.finance ? `
         <div class="gantt-detail-item span2">
           <div class="gantt-detail-label">Finance Notes</div>
           <div class="gantt-detail-notes">${escapeHtml(cm.finance)}</div>
         </div>
       ` : '');
 
-      document.getElementById('ganttDetailGrid').innerHTML = gridHtml;
-      document.getElementById('ganttDetailModal').classList.add('active');
+      document.getElementById('projectDetailGrid').innerHTML = gridHtml;
+      document.getElementById('projectDetailScheduleWrap').innerHTML = buildPaymentScheduleHtml(p);
+      document.getElementById('projectDetailModal').classList.add('active');
     }
 
-    function closeGanttDetailModal() {
-      document.getElementById('ganttDetailModal').classList.remove('active');
+    // Renders the payment installment schedule (or the auto-estimate
+    // fallback when no plan has been saved) as a clean table, instead of
+    // the plain-text list the old tooltip used.
+    function buildPaymentScheduleHtml(p) {
+      const planStatus = getPaymentPlanStatus(p);
+      const events = getProjectInvoiceEvents(p);
+
+      if (planStatus === 'not_set') {
+        return `
+          <div class="pschedule">
+            <div class="pschedule-title">Next Invoice Estimate</div>
+            <div class="gantt-detail-notes">No payment terms set — auto-estimated at ${formatCurrency(events[0].amount)}.</div>
+          </div>
+        `;
+      }
+
+      const warnHtml = planStatus === 'needs_revision'
+        ? `<div class="pschedule-warn">⚠ Payment Terms need revision — Project Value has changed since these were saved.</div>`
+        : '';
+
+      const rowsHtml = events.map(ev => {
+        const pctLabel = ev.amountType === 'fixed' ? 'Change Order' : `${ev.pct}%`;
+        const dateLabel = ev.date ? formatDateObj(ev.date) : 'No date';
+        return `
+          <tr>
+            <td>${escapeHtml(ev.label)}</td>
+            <td>${pctLabel}</td>
+            <td>${dateLabel}</td>
+            <td class="pschedule-amt">${formatCurrency(ev.amount)}</td>
+            <td>${ev.invoiced ? '<span class="pschedule-done">✓ Invoiced</span>' : ''}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="pschedule">
+          <div class="pschedule-title">Payment Schedule</div>
+          ${warnHtml}
+          <table class="pschedule-table">
+            <thead><tr><th>Installment</th><th>Type</th><th>Date</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function closeProjectDetailModal() {
+      document.getElementById('projectDetailModal').classList.remove('active');
     }
 
     // ============================================================
