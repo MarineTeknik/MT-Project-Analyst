@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MarineTeknik Project Analyst</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#072a4a">
+  <meta name="theme-color" content="#223A5E">
   <link rel="icon" href="assets/favicon-32.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -16,15 +16,17 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap');
     :root {
-      --navy-900: #072a4a; --navy-800: #0a4d8c; --navy-700: #1668c1; --navy-600: #2f8ae0;
+      /* "Holst" blue palette, darkest to lightest */
+      --navy-900: #223A5E; --navy-800: #355982; --navy-700: #4D79A8; --navy-600: #6E9ECC;
+      --navy-300: #9FC0E3; --navy-100: #D0E1F2; --navy-50: #F3F8FD;
       --brass: #f59e0b; --brass-light: #fbbf24; --brass-dark: #b45309;
-      --bg: #f5f6fc; --surface: #ffffff; --ink: #211d4e; --ink-soft: #423f6e; --ink-muted: #6b7280;
-      --border: #e8e9f5; --overdue: #dc2626; --overdue-bg: #fee2e2; --duesoon: #d97706; --duesoon-bg: #fef3c7;
-      --upcoming: #059669; --upcoming-bg: #d1fae5; --nodate: #6b7280; --nodate-bg: #eef0f7;
+      --bg: #F3F8FD; --surface: #ffffff; --ink: #1B2C42; --ink-soft: #3A526B; --ink-muted: #5B7086;
+      --border: #DCE7F2; --overdue: #dc2626; --overdue-bg: #fee2e2; --duesoon: #d97706; --duesoon-bg: #fef3c7;
+      --upcoming: #059669; --upcoming-bg: #d1fae5; --nodate: #5B7086; --nodate-bg: #eef0f7;
       --radius: 16px;
-      --shadow-sm: 0 1px 2px rgba(79, 70, 229, 0.06), 0 2px 6px rgba(79, 70, 229, 0.06);
-      --shadow-md: 0 6px 16px rgba(79, 70, 229, 0.12);
-      --shadow-lg: 0 16px 40px rgba(30, 27, 75, 0.18);
+      --shadow-sm: 0 1px 2px rgba(34, 58, 94, 0.06), 0 2px 6px rgba(34, 58, 94, 0.06);
+      --shadow-md: 0 6px 16px rgba(34, 58, 94, 0.12);
+      --shadow-lg: 0 16px 40px rgba(20, 35, 58, 0.18);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
@@ -32,13 +34,13 @@
     .header { background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 50%, var(--navy-700) 100%); color: #f4f6f8; padding: 26px 24px 24px; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 100; border-radius: 0 0 22px 22px; }
     .header-content { max-width: 100%; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
     .header-left h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; margin-bottom: 3px; font-weight: 700; letter-spacing: 0.1px; color: #ffffff; }
-    .header-left p { font-size: 11.5px; opacity: 0.8; letter-spacing: 0.6px; text-transform: uppercase; font-weight: 600; color: #a9d4ff; }
+    .header-left p { font-size: 11.5px; opacity: 0.8; letter-spacing: 0.6px; text-transform: uppercase; font-weight: 600; color: #9FC0E3; }
     .header-right { display: flex; gap: 10px; }
     .btn { padding: 9px 18px; border: none; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 7px; letter-spacing: 0.1px; }
     .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
     .btn-primary { background: linear-gradient(120deg, var(--brass) 0%, var(--brass-light) 100%); color: #3d2a00; }
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35); }
-    .btn-secondary { background: rgba(255, 255, 255, 0.10); color: #eef1f4; border: 1px solid rgba(255, 255, 255, 0.2); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.10); color: #F3F8FD; border: 1px solid rgba(255, 255, 255, 0.2); }
     .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
     .tabs { background: var(--surface); border-bottom: 1px solid var(--border); align-items: center; gap: 0; padding: 0 24px; max-width: 100%; margin: 0 auto; overflow-x: auto; display: none; }
     .tabs[data-mode="workspace"], .tabs[data-mode="executive"] { display: flex; }
@@ -84,10 +86,10 @@
     .dropdown-menu.active { display: block; }
     .dropdown-item { padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; transition: all 0.2s; display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
     .dropdown-item:hover { background: var(--bg); color: var(--navy-700); }
-    .dropdown-item.selected { background: #e3f0ff; color: var(--navy-700); font-weight: 600; }
+    .dropdown-item.selected { background: #D0E1F2; color: var(--navy-700); font-weight: 600; }
     .table-container { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); }
     .table-split { display: flex; align-items: flex-start; }
-    .table-frozen { flex: 0 0 auto; overflow: hidden; border-right: 2px solid var(--navy-700); box-shadow: 3px 0 8px rgba(7, 42, 74, 0.10); position: relative; z-index: 2; }
+    .table-frozen { flex: 0 0 auto; overflow: hidden; border-right: 2px solid var(--navy-700); box-shadow: 3px 0 8px rgba(34, 58, 94, 0.10); position: relative; z-index: 2; }
     .table-frozen table { width: 490px; }
     .table-scroll { flex: 1 1 auto; overflow-x: auto; min-width: 0; }
     table { border-collapse: separate; border-spacing: 0; font-size: 12px; table-layout: fixed; }
@@ -110,7 +112,7 @@
     .table-frozen th:nth-child(2), .table-frozen td:nth-child(2) { width: 190px; }
     .table-frozen th:nth-child(3), .table-frozen td:nth-child(3) { width: 170px; }
     thead { background: var(--navy-800); position: sticky; top: 0; z-index: 3; }
-    th { color: #eef1f4; padding: 12px 14px; text-align: center; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; border-bottom: 2px solid var(--brass); cursor: pointer; user-select: none; overflow: hidden; text-overflow: ellipsis; }
+    th { color: #F3F8FD; padding: 12px 14px; text-align: center; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; border-bottom: 2px solid var(--brass); cursor: pointer; user-select: none; overflow: hidden; text-overflow: ellipsis; }
     th:hover { background: var(--navy-700); }
     td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: center; color: var(--ink-soft); overflow: hidden; box-sizing: border-box; }
     .table-frozen td { white-space: nowrap; text-overflow: ellipsis; text-align: left; }
@@ -144,7 +146,7 @@
     .cal-month-overdue { color: var(--overdue); background: var(--overdue-bg); }
     .cal-month-duesoon { color: var(--duesoon); background: var(--duesoon-bg); }
     .cal-month-upcoming { color: var(--upcoming); background: var(--upcoming-bg); }
-    .cal-month-invoiced { color: var(--navy-700); background: #e3ecf7; }
+    .cal-month-invoiced { color: var(--navy-700); background: #D0E1F2; }
     .cal-month-behind { color: #ffffff; background: #991b1b; }
     .cal-month-total { color: var(--brass-dark); background: #fef0d6; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
@@ -200,13 +202,13 @@
     .cal-month-summary-note strong { font-weight: 800; }
     .cal-month-summary-tooltip { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 60; background: var(--navy-900); color: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto; text-align: left; cursor: default; }
     .cal-month-summary-box:hover .cal-month-summary-tooltip { display: block; }
-    .cal-month-summary-tooltip-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #a9d4ff; margin-bottom: 8px; }
+    .cal-month-summary-tooltip-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #9FC0E3; margin-bottom: 8px; }
     .cal-month-summary-tooltip-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 11.5px; }
     .cal-month-summary-tooltip-row:last-child { border-bottom: none; }
     .cal-month-summary-tooltip-row span:first-child { font-weight: 700; white-space: nowrap; }
-    .cal-month-summary-tooltip-row span:last-child { text-align: right; color: #dbeaff; }
+    .cal-month-summary-tooltip-row span:last-child { text-align: right; color: #D0E1F2; }
     .cal-month-summary-tooltip .est-tag { color: var(--brass-light); font-weight: 700; }
-    .cal-month-summary-tooltip-empty { font-size: 11px; color: #a9d4ff; font-style: italic; }
+    .cal-month-summary-tooltip-empty { font-size: 11px; color: #9FC0E3; font-style: italic; }
     .status-header { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 22px; margin-bottom: 18px; }
     .status-header-block { display: flex; flex-direction: column; gap: 9px; }
     .status-header-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; color: var(--ink-muted); }
@@ -229,7 +231,7 @@
     .status-side-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 18px; }
     .checkbox-item { display: flex; align-items: center; gap: 8px; }
     .checkbox-box { width: 15px; height: 15px; border: 1.5px solid var(--border); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--navy-700); flex-shrink: 0; }
-    .dropdown-item.selected .checkbox-box { border-color: var(--navy-700); background: #e3f0ff; }
+    .dropdown-item.selected .checkbox-box { border-color: var(--navy-700); background: #D0E1F2; }
     .activity-list, .issue-list { display: flex; flex-direction: column; gap: 11px; max-height: 220px; overflow-y: auto; }
     .activity-row { display: flex; flex-direction: column; gap: 4px; }
     .activity-row-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink); }
@@ -242,9 +244,9 @@
     .gantt-outer { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
     .gantt-header-row { display: flex; position: sticky; top: 0; z-index: 3; background: var(--navy-800); }
     .gantt-label-cell { width: 225px; flex: 0 0 225px; padding: 8px 12px; font-size: 10.5px; box-sizing: border-box; border-bottom: 1px solid var(--border); border-right: 2px solid var(--navy-700); }
-    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; background: var(--navy-800); color: #eef1f4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
+    .gantt-header-row .gantt-label-cell { position: sticky; left: 0; z-index: 4; background: var(--navy-800); color: #F3F8FD; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: none; border-right: 2px solid var(--brass); display: flex; align-items: center; }
     .gantt-timeline-header { flex: 1; position: relative; min-height: 32px; }
-    .gantt-month-label { position: absolute; top: 0; height: 32px; display: flex; align-items: center; padding-left: 6px; font-size: 9.5px; font-weight: 700; color: #eef1f4; border-left: 1px solid rgba(255, 255, 255, 0.15); box-sizing: border-box; white-space: nowrap; }
+    .gantt-month-label { position: absolute; top: 0; height: 32px; display: flex; align-items: center; padding-left: 6px; font-size: 9.5px; font-weight: 700; color: #F3F8FD; border-left: 1px solid rgba(255, 255, 255, 0.15); box-sizing: border-box; white-space: nowrap; }
     .gantt-month-label.gantt-year-start { border-left: 1px solid rgba(255, 255, 255, 0.5); }
     .gantt-body { position: relative; }
     .gantt-row { display: flex; border-bottom: 1px solid var(--border); background: #ffffff; }
@@ -253,9 +255,9 @@
     .gantt-row .gantt-label-cell .gantt-code { font-weight: 700; color: var(--ink); font-size: 11px; }
     .gantt-row .gantt-label-cell .gantt-meta { color: var(--ink-muted); font-size: 9.5px; }
     .gantt-timeline-track { flex: 1; position: relative; height: 46px; }
-    .gantt-gridline { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(7, 42, 74, 0.06); }
-    .gantt-gridline.gantt-year-start { border-left: 1px solid rgba(7, 42, 74, 0.16); }
-    .gantt-bar { position: absolute; top: 9px; height: 28px; border-radius: 6px; overflow: hidden; background: #eef0f7; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(7, 42, 74, 0.12); min-width: 6px; cursor: default; }
+    .gantt-gridline { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(34, 58, 94, 0.06); }
+    .gantt-gridline.gantt-year-start { border-left: 1px solid rgba(34, 58, 94, 0.16); }
+    .gantt-bar { position: absolute; top: 9px; height: 28px; border-radius: 6px; overflow: hidden; background: #eef0f7; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(34, 58, 94, 0.12); min-width: 6px; cursor: default; }
     .gantt-bar-fill { position: absolute; top: 0; left: 0; bottom: 0; border-radius: 6px 0 0 6px; opacity: 0.85; }
     .gantt-bar-fill.gantt-fill-completed { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 10px); }
     .gantt-bar-label { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-size: 9.5px; font-weight: 700; color: var(--ink); white-space: nowrap; z-index: 1; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
@@ -319,7 +321,7 @@
     .app-loading-screen.hidden { opacity: 0; pointer-events: none; }
     .app-loading-video { width: 220px; height: 220px; object-fit: contain; border-radius: 20px; }
     .app-loading-label { margin-top: 14px; color: rgba(255,255,255,0.75); font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
-    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(4,20,38,0.78) 0%, rgba(7,42,74,0.72) 45%, rgba(7,42,74,0.55) 100%), url('assets/MT_Ship_Website_Cover_Card.png'); background-size: cover; background-position: center; }
+    .login-screen { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background-image: linear-gradient(120deg, rgba(20, 35, 58,0.78) 0%, rgba(34, 58, 94,0.72) 45%, rgba(34, 58, 94,0.55) 100%), url('assets/MT_Ship_Website_Cover_Card.png'); background-size: cover; background-position: center; }
     .login-card { background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); width: 100%; max-width: 400px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
     .login-card-body { padding: 40px 36px 36px; }
     .login-brand { text-align: center; margin-bottom: 26px; }
@@ -420,7 +422,7 @@
     </div>
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:10px;margin-right:6px;">
-        <span style="font-size:11.5px;color:#c9d9ec;" id="currentUserEmail"></span>
+        <span style="font-size:11.5px;color:#9FC0E3;" id="currentUserEmail"></span>
         <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Hard-reload the app to pick up the latest version and data">⟳ Refresh</button>
         <button class="btn btn-secondary" onclick="handleLogout()">Sign Out</button>
       </div>
@@ -448,7 +450,7 @@
       </div>
       <div class="home-mode-grid">
         <div class="home-mode-card" onclick="switchTab('tracker')">
-          <div class="home-mode-icon" style="background:#dbeaff;color:#1668c1;">🛠</div>
+          <div class="home-mode-icon" style="background:#D0E1F2;color:#4D79A8;">🛠</div>
           <div class="home-mode-title">Workspace</div>
           <div class="home-mode-desc">Tracker and Invoice Amounts — manage project data, payment plans, finance notes, and imports.</div>
           <div class="home-mode-cta">Enter Workspace →</div>
@@ -466,7 +468,7 @@
     <div class="page" id="page-tracker">
       <div class="cards-grid" id="kpiCards">
         <div class="card">
-          <div class="kpi-icon" style="background:#dbeaff;color:#1668c1;">◆</div>
+          <div class="kpi-icon" style="background:#D0E1F2;color:#4D79A8;">◆</div>
           <div class="card-title">Total Projects</div>
           <div class="card-value" id="kpiTotal">0</div>
           <div class="card-sub">active</div>
@@ -490,13 +492,13 @@
           <div class="card-sub">filtered view</div>
         </div>
         <div class="card">
-          <div class="kpi-icon" style="background:#e3ecf7;color:#1668c1;">$</div>
+          <div class="kpi-icon" style="background:#D0E1F2;color:#4D79A8;">$</div>
           <div class="card-title">Remaining</div>
           <div class="card-value" id="kpiRemaining">$0</div>
           <div class="card-sub">filtered view</div>
         </div>
         <div class="card">
-          <div class="kpi-icon" style="background:#dbeafe;color:#2563eb;">🚩</div>
+          <div class="kpi-icon" style="background:#D0E1F2;color:#2563eb;">🚩</div>
           <div class="card-title">Contracts</div>
           <div class="card-value" id="kpiContracts" style="color:#2563eb">0</div>
           <div class="card-sub">flagged</div>
@@ -611,7 +613,7 @@
               <div class="chart-title">Invoice Status</div>
               <div class="chart-subtitle">Distribution across all projects</div>
             </div>
-            <div class="chart-icon" style="background:#dbeaff;color:#1668c1;">◔</div>
+            <div class="chart-icon" style="background:#D0E1F2;color:#4D79A8;">◔</div>
           </div>
           <div class="chart-container">
             <canvas id="statusChart"></canvas>
@@ -739,7 +741,7 @@
 
       <div class="cards-grid" style="margin-bottom:18px;">
         <div class="card">
-          <div class="kpi-icon" style="background:#dbeaff;color:#1668c1;">◆</div>
+          <div class="kpi-icon" style="background:#D0E1F2;color:#4D79A8;">◆</div>
           <div class="card-title">Filtered Projects</div>
           <div class="card-value" id="statusKpiCount">0</div>
           <div class="card-sub">matching current filters</div>
@@ -751,7 +753,7 @@
           <div class="card-sub">filtered view</div>
         </div>
         <div class="card">
-          <div class="kpi-icon" style="background:#e3ecf7;color:#1668c1;">$</div>
+          <div class="kpi-icon" style="background:#D0E1F2;color:#4D79A8;">$</div>
           <div class="card-title">Remaining</div>
           <div class="card-value" id="statusKpiRemaining">$0</div>
           <div class="card-sub">filtered view</div>
@@ -797,7 +799,7 @@
               <div class="chart-title">Open Projects</div>
               <div class="chart-subtitle">% invoiced to date</div>
             </div>
-            <div class="chart-icon" style="background:#dbeaff;color:#1668c1;">◔</div>
+            <div class="chart-icon" style="background:#D0E1F2;color:#4D79A8;">◔</div>
           </div>
           <div class="activity-list" id="statusOpenProjectsList"></div>
         </div>
@@ -830,7 +832,7 @@
               <div class="chart-title">Value by PM</div>
               <div class="chart-subtitle">Total project value assigned to each PM</div>
             </div>
-            <div class="chart-icon" style="background:#dbeaff;color:#1668c1;">👤</div>
+            <div class="chart-icon" style="background:#D0E1F2;color:#4D79A8;">👤</div>
           </div>
           <div class="chart-container" style="height:220px;">
             <canvas id="statusPmChart"></canvas>
@@ -1175,8 +1177,8 @@ Thank you in advance.</textarea>
 
     if (window.Chart) {
       Chart.defaults.font.family = "'Inter', sans-serif";
-      Chart.defaults.color = '#6b7280';
-      Chart.defaults.plugins.tooltip.backgroundColor = '#072a4a';
+      Chart.defaults.color = '#5B7086';
+      Chart.defaults.plugins.tooltip.backgroundColor = '#223A5E';
       Chart.defaults.plugins.tooltip.titleFont = { family: "'Plus Jakarta Sans', sans-serif", weight: '700', size: 12 };
       Chart.defaults.plugins.tooltip.bodyFont = { family: "'Inter', sans-serif", size: 11.5 };
       Chart.defaults.plugins.tooltip.padding = 10;
@@ -1196,10 +1198,10 @@ Thank you in advance.</textarea>
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
-          ctx.fillStyle = '#211d4e';
+          ctx.fillStyle = '#1B2C42';
           ctx.fillText(chart.$centerText.value, centerX, centerY - 8);
           ctx.font = "700 9.5px 'Inter', sans-serif";
-          ctx.fillStyle = '#6b7280';
+          ctx.fillStyle = '#5B7086';
           ctx.fillText(chart.$centerText.label, centerX, centerY + 10);
           ctx.restore();
         }
@@ -2125,7 +2127,7 @@ Thank you in advance.</textarea>
             <td style="text-align:right">${(p['% invoiced'] || 0).toFixed(1)}%</td>
             <td><button class="flag-btn ${fl.contracts ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'contracts')">${fl.contracts ? '🚩' : '—'}</button></td>
             <td><button class="flag-btn ${fl.estimation ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'estimation')">${fl.estimation ? '🚩' : '—'}</button></td>
-            <td style="text-align:left;padding:8px 12px;font-size:12px;color:var(--ink-soft);white-space:pre-wrap;word-break:break-word;background:${cm.finance ? '#eef1ff' : 'transparent'}">${cm.finance ? escapeHtml(cm.finance) : '—'}</td>
+            <td style="text-align:left;padding:8px 12px;font-size:12px;color:var(--ink-soft);white-space:pre-wrap;word-break:break-word;background:${cm.finance ? '#D0E1F2' : 'transparent'}">${cm.finance ? escapeHtml(cm.finance) : '—'}</td>
             <td><button class="btn" style="padding:6px 12px;font-size:11px;cursor:pointer;background:var(--navy-700);color:#fff;border-radius:999px;" onclick="openCommentModal('${escapeHtml(code)}')">${cm.finance ? '✏️' : '➕'}</button></td>
           </tr>
         `;
@@ -3079,8 +3081,8 @@ Thank you in advance.</textarea>
           datasets: [{
             label: 'Project Value',
             data: pmLabels.map(pm => pmValues[pm]),
-            backgroundColor: '#1668c1',
-            hoverBackgroundColor: '#0a4d8c',
+            backgroundColor: '#4D79A8',
+            hoverBackgroundColor: '#355982',
             borderRadius: 6,
             maxBarThickness: 22
           }]
@@ -3379,8 +3381,8 @@ Thank you in advance.</textarea>
       const pageHeight = doc.internal.pageSize.getHeight();
       const marginX = 36;
 
-      const NAVY = [7, 42, 74];
-      const BLUE = [22, 104, 193];
+      const NAVY = [34, 58, 94];
+      const BLUE = [77, 121, 168];
       const BRASS = [245, 158, 11];
       const INK = [33, 29, 78];
       const MUTED = [110, 118, 130];
@@ -3790,8 +3792,8 @@ Thank you in advance.</textarea>
       const pageHeight = doc.internal.pageSize.getHeight();
       const marginX = 32;
 
-      const NAVY = [7, 42, 74];
-      const BLUE = [22, 104, 193];
+      const NAVY = [34, 58, 94];
+      const BLUE = [77, 121, 168];
       const BRASS = [245, 158, 11];
       const INK = [33, 29, 78];
       const MUTED = [110, 118, 130];
@@ -3967,8 +3969,8 @@ Thank you in advance.</textarea>
       const pageHeight = doc.internal.pageSize.getHeight();
       const marginX = 40;
 
-      const NAVY = [7, 42, 74];
-      const BLUE = [22, 104, 193];
+      const NAVY = [34, 58, 94];
+      const BLUE = [77, 121, 168];
       const BRASS = [245, 158, 11];
       const GREEN = [5, 150, 105];
       const INDIGO = [37, 99, 235];
@@ -4305,8 +4307,8 @@ Thank you in advance.</textarea>
       const marginX = 40;
 
       const colors = {
-        NAVY: [7, 42, 74],
-        BLUE: [22, 104, 193],
+        NAVY: [34, 58, 94],
+        BLUE: [77, 121, 168],
         BRASS: [245, 158, 11],
         INK: [33, 29, 78],
         MUTED: [110, 118, 130],
