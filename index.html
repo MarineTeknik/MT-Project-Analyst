@@ -182,7 +182,7 @@
        width. 4 boxes fitting in a wide row doesn't mean any one of them
        is actually wide enough for large text; measuring the row instead
        of the box is exactly what let $376,121.40 wrap mid-number. */
-    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 14px 14px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; min-width: 0; container-type: inline-size; position: relative; cursor: default; }
+    .cal-month-summary-box { background: var(--bg); border-radius: 10px; padding: 14px 14px; border-left: 3px solid var(--border); display: flex; flex-direction: column; justify-content: center; min-width: 0; container-type: inline-size; position: relative; cursor: pointer; }
     .cal-month-summary-box .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px; }
     .cal-month-summary-box .value { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-month-summary-box .sub { font-size: 10.5px; color: var(--ink-muted); margin-top: 4px; }
@@ -209,7 +209,7 @@
     .cal-month-summary-note { margin-top: 14px; padding: 10px 14px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; font-size: 11px; color: #92400e; line-height: 1.5; }
     .cal-month-summary-note strong { font-weight: 800; }
     .cal-month-summary-tooltip { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 60; background: var(--navy-900); color: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto; text-align: left; cursor: default; }
-    .cal-month-summary-box:hover .cal-month-summary-tooltip { display: block; }
+    .cal-month-summary-tooltip.active { display: block; }
     .cal-month-summary-tooltip-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #9FC0E3; margin-bottom: 8px; }
     .cal-month-summary-tooltip-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 11.5px; }
     .cal-month-summary-tooltip-row:last-child { border-bottom: none; }
@@ -2768,26 +2768,26 @@ Thank you in advance.</textarea>
       box.innerHTML = `
         <div class="cal-month-summary-title">Scheduled to invoice — ${monthLabel}</div>
         <div class="cal-month-summary-grid">
-          <div class="cal-month-summary-box total">
+          <div class="cal-month-summary-box total" onclick="toggleCalSummaryTooltip(this)">
             <div class="label">Total This Month</div>
             <div class="value">${formatCurrency(total)}</div>
             <div class="sub">${totalCount} pending invoice${totalCount === 1 ? '' : 's'}</div>
             ${estLine}
             ${tooltipHtml('All Projects — ' + monthLabel, allEntries)}
           </div>
-          <div class="cal-month-summary-box overdue">
+          <div class="cal-month-summary-box overdue" onclick="toggleCalSummaryTooltip(this)">
             <div class="label">Overdue</div>
             <div class="value">${formatCurrency(overdue)}</div>
             <div class="sub">${entries.overdue.length} project${entries.overdue.length === 1 ? '' : 's'}</div>
             ${tooltipHtml('Overdue — ' + monthLabel, entries.overdue)}
           </div>
-          <div class="cal-month-summary-box duesoon">
+          <div class="cal-month-summary-box duesoon" onclick="toggleCalSummaryTooltip(this)">
             <div class="label">Due Soon</div>
             <div class="value">${formatCurrency(duesoon)}</div>
             <div class="sub">${entries.duesoon.length} project${entries.duesoon.length === 1 ? '' : 's'}</div>
             ${tooltipHtml('Due Soon — ' + monthLabel, entries.duesoon)}
           </div>
-          <div class="cal-month-summary-box upcoming">
+          <div class="cal-month-summary-box upcoming" onclick="toggleCalSummaryTooltip(this)">
             <div class="label">Upcoming</div>
             <div class="value">${formatCurrency(upcoming)}</div>
             <div class="sub">${entries.upcoming.length} project${entries.upcoming.length === 1 ? '' : 's'}</div>
@@ -4823,7 +4823,21 @@ Thank you in advance.</textarea>
       if (!e.target.closest('.dropdown-wrapper')) {
         document.querySelectorAll('.dropdown-menu.active').forEach(m => m.classList.remove('active'));
       }
+      if (!e.target.closest('.cal-month-summary-box')) {
+        document.querySelectorAll('.cal-month-summary-tooltip.active').forEach(t => t.classList.remove('active'));
+      }
     });
+
+    // Click-to-toggle instead of hover — hover had a dead zone between
+    // the box and the tooltip (positioned 8px below it) that closed the
+    // tooltip before the cursor could reach it to scroll the list.
+    function toggleCalSummaryTooltip(boxEl) {
+      const tooltip = boxEl.querySelector('.cal-month-summary-tooltip');
+      if (!tooltip) return;
+      const wasActive = tooltip.classList.contains('active');
+      document.querySelectorAll('.cal-month-summary-tooltip.active').forEach(t => t.classList.remove('active'));
+      if (!wasActive) tooltip.classList.add('active');
+    }
 
     function openCommentModal(code) {
       const proj = projects.find(p => p['Project Code'] === code);
