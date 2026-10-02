@@ -3160,6 +3160,16 @@ Thank you in advance.</textarea>
       });
       const pmLabels = Object.keys(pmValues).sort((a, b) => pmValues[b] - pmValues[a]);
 
+      // The container had a fixed height, and Chart.js's default autoSkip
+      // on the category axis was hiding some PM names once there were
+      // enough rows to get cramped — the bar still rendered, just with no
+      // label next to it. Size the container to the actual row count and
+      // disable autoSkip below so every PM always gets a visible label.
+      const container = canvas.closest('.chart-container');
+      if (container) {
+        container.style.height = Math.max(220, pmLabels.length * 24 + 20) + 'px';
+      }
+
       if (charts.statusPm) charts.statusPm.destroy();
       charts.statusPm = new Chart(canvas, {
         type: 'bar',
@@ -3184,7 +3194,7 @@ Thank you in advance.</textarea>
           },
           scales: {
             x: { beginAtZero: true, grid: { color: '#eef0f7' }, border: { display: false }, ticks: { callback: (v) => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v), font: { size: 10.5 } } },
-            y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+            y: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: false, font: { size: 11, weight: '600' } } }
           }
         }
       });
