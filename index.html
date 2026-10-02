@@ -94,6 +94,12 @@
     .dropdown-item { padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; transition: all 0.2s; display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
     .dropdown-item:hover { background: var(--bg); color: var(--navy-700); }
     .dropdown-item.selected { background: #D0E1F2; color: var(--navy-700); font-weight: 600; }
+    .dropdown-item-phrase { justify-content: space-between; }
+    .dropdown-item-phrase-text { flex: 1; cursor: pointer; }
+    .dropdown-item-phrase-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .dropdown-item-phrase-actions span { cursor: pointer; opacity: 0.55; font-size: 11px; }
+    .dropdown-item-phrase-actions span:hover { opacity: 1; }
+    .dropdown-item-add { color: var(--navy-700); font-weight: 700; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 10px; }
     .table-container { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); }
     .table-split { display: flex; align-items: flex-start; }
     .table-frozen { flex: 0 0 auto; overflow: hidden; border-right: 2px solid var(--navy-700); box-shadow: 3px 0 8px rgba(34, 58, 94, 0.10); position: relative; z-index: 2; }
@@ -927,14 +933,7 @@
         <label style="color:var(--navy-800);font-weight:700">Your Notes</label>
         <div class="dropdown-wrapper" style="margin-bottom:8px;">
           <button class="dropdown-btn" type="button" onclick="toggleCommentPhraseDropdown()">+ Quick Phrase <span>▾</span></button>
-          <div class="dropdown-menu" id="commentPhraseMenu">
-            <div class="dropdown-item" onclick="insertCommentPhrase('COMPLETE - INVOICED IN FULL')">COMPLETE - INVOICED IN FULL</div>
-            <div class="dropdown-item" onclick="insertCommentPhrase('CONFIRM NEXT INVOICE')">CONFIRM NEXT INVOICE</div>
-            <div class="dropdown-item" onclick="insertCommentPhrase('WAITING PES')">WAITING PES</div>
-            <div class="dropdown-item" onclick="insertCommentPhrase('WAITING PSS')">WAITING PSS</div>
-            <div class="dropdown-item" onclick="insertCommentPhrase('MISSING PO')">MISSING PO</div>
-            <div class="dropdown-item" onclick="insertCommentPhrase('MISSING QUOTE')">MISSING QUOTE</div>
-          </div>
+          <div class="dropdown-menu" id="commentPhraseMenu"></div>
         </div>
         <textarea id="financeComment" style="width:100%;padding:10px;border:1.5px solid var(--navy-700);border-radius:7px;font-size:13px;font-family:inherit;resize:vertical;min-height:120px;outline:none;background:var(--bg)" placeholder="Record the latest update..."></textarea>
         <div id="commentDisplay" style="margin-top:12px;padding:12px;background:var(--bg);border-radius:7px;border-left:3px solid var(--brass);display:none;">
@@ -1252,6 +1251,19 @@ Thank you in advance.</textarea>
     let flags = {};
     let invoiceAmounts = {};
     let paymentTemplates = [];
+    // Read-only fallback shown until the quick_phrases table exists in
+    // Supabase — see loadQuickPhrases(). Once that table is set up, the
+    // list is fully team-editable (add/edit/delete) instead of fixed.
+    const DEFAULT_QUICK_PHRASES = [
+      'COMPLETE-FULLY INVOICED',
+      'CONFIRM NEXT INVOICE',
+      'WAITING PES',
+      'WAITING PSS',
+      'MISSING PO',
+      'MISSING QUOTE'
+    ];
+    let quickPhrases = [];
+    let quickPhrasesEditable = false;
     let projectPaymentPlans = {};
     let editingProjectCode = null;
     let editingInstallments = [];
@@ -1538,6 +1550,7 @@ Thank you in advance.</textarea>
         await loadInvoiceAmounts();
         await loadPaymentTemplates();
         await loadProjectPaymentPlans();
+        await loadQuickPhrases();
         buildTrackerStatusDropdown();
         filterTable();
         updateLastUpdatedTimestamp();
@@ -1696,6 +1709,23 @@ Thank you in advance.</textarea>
         console.error('Payment templates load error:', e);
         paymentTemplates = [];
         if (isMissingTableError(e)) paymentSchemaMissing = true;
+      }
+    }
+
+    // Quick-phrase shortcuts for the finance notes field. Falls back to a
+    // fixed, read-only default list if the quick_phrases table hasn't
+    // been created in Supabase yet, so the dropdown still works even
+    // before that one-time setup step.
+    async function loadQuickPhrases() {
+      try {
+        const { data, error } = await supabaseClient.from('quick_phrases').select('*').order('created_at');
+        if (error) throw error;
+        quickPhrases = data || [];
+        quickPhrasesEditable = true;
+      } catch (e) {
+        console.error('Quick phrases load error:', e);
+        quickPhrases = DEFAULT_QUICK_PHRASES.map(text => ({ id: null, text }));
+        quickPhrasesEditable = false;
       }
     }
 
@@ -4866,6 +4896,7 @@ Thank you in advance.</textarea>
       document.getElementById('commentProjectCode').value = code;
       document.getElementById('commentProjectInfo').textContent = proj ? proj['Project Name'] : code;
       document.getElementById('financeComment').value = cm.finance || '';
+      buildCommentPhraseMenu();
 
       const commentDisplay = document.getElementById('commentDisplay');
       const commentText = document.getElementById('commentText');
@@ -4896,6 +4927,78 @@ Thank you in advance.</textarea>
       document.getElementById('commentPhraseMenu').classList.remove('active');
       textarea.focus();
       textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    }
+
+    // Renders the quick-phrase list every time it changes. When the
+    // quick_phrases table exists (quickPhrasesEditable), each row gets
+    // edit/delete icons and an "Add new phrase" row is appended;
+    // otherwise it's the fixed default list, insert-only.
+    function buildCommentPhraseMenu() {
+      const menu = document.getElementById('commentPhraseMenu');
+      if (!menu) return;
+      const rows = quickPhrases.map(p => {
+        const safeText = escapeHtml(p.text).replace(/'/g, "\\'");
+        const actions = quickPhrasesEditable ? `
+          <span class="dropdown-item-phrase-actions">
+            <span onclick="editQuickPhrase('${p.id}')" title="Edit">✏️</span>
+            <span onclick="deleteQuickPhrase('${p.id}')" title="Delete">✕</span>
+          </span>
+        ` : '';
+        return `
+          <div class="dropdown-item dropdown-item-phrase">
+            <span class="dropdown-item-phrase-text" onclick="insertCommentPhrase('${safeText}')">${escapeHtml(p.text)}</span>
+            ${actions}
+          </div>
+        `;
+      }).join('');
+      const addRow = quickPhrasesEditable ? `<div class="dropdown-item dropdown-item-add" onclick="addQuickPhrase()">+ Add new phrase</div>` : '';
+      menu.innerHTML = rows + addRow;
+    }
+
+    async function addQuickPhrase() {
+      const text = (prompt('New quick phrase:') || '').trim();
+      if (!text) return;
+      try {
+        const { data, error } = await supabaseClient.from('quick_phrases').insert({ text }).select();
+        if (error) throw error;
+        if (data && data[0]) quickPhrases.push(data[0]);
+        buildCommentPhraseMenu();
+        showToast('✓ Phrase added');
+      } catch (e) {
+        console.error('Quick phrase add error:', e);
+        showToast(explainSupabaseError(e, 'Error adding phrase'), 'error');
+      }
+    }
+
+    async function editQuickPhrase(id) {
+      const current = quickPhrases.find(p => String(p.id) === String(id));
+      if (!current) return;
+      const text = (prompt('Edit quick phrase:', current.text) || '').trim();
+      if (!text || text === current.text) return;
+      try {
+        const { error } = await supabaseClient.from('quick_phrases').update({ text }).eq('id', id);
+        if (error) throw error;
+        current.text = text;
+        buildCommentPhraseMenu();
+        showToast('✓ Phrase updated');
+      } catch (e) {
+        console.error('Quick phrase edit error:', e);
+        showToast(explainSupabaseError(e, 'Error updating phrase'), 'error');
+      }
+    }
+
+    async function deleteQuickPhrase(id) {
+      if (!confirm('Delete this quick phrase for everyone?')) return;
+      try {
+        const { error } = await supabaseClient.from('quick_phrases').delete().eq('id', id);
+        if (error) throw error;
+        quickPhrases = quickPhrases.filter(p => String(p.id) !== String(id));
+        buildCommentPhraseMenu();
+        showToast('✓ Phrase deleted');
+      } catch (e) {
+        console.error('Quick phrase delete error:', e);
+        showToast(explainSupabaseError(e, 'Error deleting phrase'), 'error');
+      }
     }
 
     async function saveComment() {
