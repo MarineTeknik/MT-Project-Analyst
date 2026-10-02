@@ -1044,7 +1044,7 @@
     <div class="modal-content" style="max-width:600px;">
       <div class="modal-header">
         <h2>Payment Term Templates</h2>
-        <p>Reusable installment splits you can apply to any project's payment plan (e.g. 30/30/40 at Order / Start / End).</p>
+        <p>Reusable payment term splits you can apply to any project's payment plan (e.g. 30/30/40 at Order / Start / End).</p>
       </div>
       <div id="templateSchemaWarning" style="display:none;background:var(--overdue-bg);color:var(--overdue);border-radius:8px;padding:10px 12px;font-size:11.5px;font-weight:600;margin-bottom:16px;">
         ⚠ Setup needed — the payment plan tables don't exist in this Supabase project yet. Run the setup SQL, then reload this page.
@@ -1061,7 +1061,7 @@
         </div>
         <div id="newTemplateInstallments"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-          <button class="btn" style="padding:6px 12px;background:var(--bg);border:1px dashed var(--border);border-radius:7px;font-size:11.5px;cursor:pointer;color:var(--ink-soft);" onclick="addNewTemplateRow()">+ Add Installment</button>
+          <button class="btn" style="padding:6px 12px;background:var(--bg);border:1px dashed var(--border);border-radius:7px;font-size:11.5px;cursor:pointer;color:var(--ink-soft);" onclick="addNewTemplateRow()">+ Add Payment Term</button>
           <span id="newTemplateTotalIndicator" style="font-size:11.5px;font-weight:700;"></span>
         </div>
       </div>
@@ -1958,7 +1958,7 @@ Thank you in advance.</textarea>
           return rows.map((r, i) => {
             const isFixed = r.amount_type === 'fixed';
             const catName = r.category ? catNameMap[r.category] : null;
-            const baseLabel = r.label || `Installment ${i + 1}`;
+            const baseLabel = r.label || `Payment Term ${i + 1}`;
             return {
               date: resolved[i].date,
               amount: amounts[i],
@@ -3588,7 +3588,7 @@ Thank you in advance.</textarea>
           <div class="pschedule-title">Payment Schedule</div>
           ${warnHtml}
           <table class="pschedule-table">
-            <thead><tr><th>Installment</th><th class="pschedule-center">Type</th><th class="pschedule-center">Date</th><th style="text-align:right">Amount</th><th class="pschedule-center"></th></tr></thead>
+            <thead><tr><th>Payment Term</th><th class="pschedule-center">Type</th><th class="pschedule-center">Date</th><th style="text-align:right">Amount</th><th class="pschedule-center"></th></tr></thead>
             <tbody>${rowsHtml}</tbody>
           </table>
         </div>
@@ -5275,7 +5275,7 @@ Thank you in advance.</textarea>
 
           const rowsHtml = catRowsWithIndex.length
             ? catRowsWithIndex.map(({ r, i }) => renderInstallmentRowHtml(r, i, amounts[i], invoicedFlags[i], false, proj)).join('')
-            : '<div style="font-size:11px;color:var(--ink-muted);padding:6px 0;">No installments yet — apply a template, or add one manually.</div>';
+            : '<div style="font-size:11px;color:var(--ink-muted);padding:6px 0;">No payment terms yet — apply a template, or add one manually.</div>';
 
           const pctTotal = catRowsWithIndex.reduce((s, x) => s + (parseFloat(x.r.pct) || 0), 0);
           const subtotalColor = pctTotal === 100 ? 'var(--upcoming)' : 'var(--overdue)';
@@ -5302,8 +5302,8 @@ Thank you in advance.</textarea>
                 <span>%</span><span>Milestone</span><span>Date</span><span>Label</span><span>Amount</span><span>Invoiced</span><span></span>
               </div>
               ${rowsHtml}
-              <button class="btn" style="padding:6px 12px;background:var(--surface);border:1px dashed var(--border);border-radius:7px;font-size:11px;cursor:pointer;color:var(--ink-soft);margin-top:4px;" onclick="addPlanInstallmentRow('${cat.id}')">+ Add Installment</button>
-              <div class="plan-category-subtotal" style="color:${subtotalColor};">Category installments: ${subtotalText}</div>
+              <button class="btn" style="padding:6px 12px;background:var(--surface);border:1px dashed var(--border);border-radius:7px;font-size:11px;cursor:pointer;color:var(--ink-soft);margin-top:4px;" onclick="addPlanInstallmentRow('${cat.id}')">+ Add Payment Term</button>
+              <div class="plan-category-subtotal" style="color:${subtotalColor};">Category payment terms: ${subtotalText}</div>
             </div>
           `;
         }).join('');
@@ -5371,7 +5371,7 @@ Thank you in advance.</textarea>
     function removeCategoryRow(ci) {
       const cat = editingCategories[ci];
       if (!cat) return;
-      if (!confirm(`Remove "${cat.name || '(unnamed category)'}" and its installments?`)) return;
+      if (!confirm(`Remove "${cat.name || '(unnamed category)'}" and its payment terms?`)) return;
       editingInstallments = editingInstallments.filter(r => r.category !== cat.id);
       editingCategories.splice(ci, 1);
       const proj = projects.find(p => p['Project Code'] === editingProjectCode);
@@ -5381,7 +5381,7 @@ Thank you in advance.</textarea>
 
     function addPlanInstallmentRow(catId) {
       const catRowCount = editingInstallments.filter(r => r.category === catId).length;
-      editingInstallments.push({ category: catId, pct: 0, milestone: 'custom', label: `Installment ${catRowCount + 1}`, custom_date: '', amount_type: 'pct' });
+      editingInstallments.push({ category: catId, pct: 0, milestone: 'custom', label: `Payment Term ${catRowCount + 1}`, custom_date: '', amount_type: 'pct' });
       renderPlanCategories(projects.find(p => p['Project Code'] === editingProjectCode));
     }
 
@@ -5422,7 +5422,7 @@ Thank you in advance.</textarea>
           .filter(r => r.category === cat.id && r.amount_type !== 'fixed')
           .reduce((s, r) => s + (parseFloat(r.pct) || 0), 0);
         if (Math.round(catPctTotal2) !== 100) {
-          showToast(`"${cat.name || '(unnamed category)'}" installments must add up to 100% (currently ${catPctTotal2}%)`, 'error');
+          showToast(`"${cat.name || '(unnamed category)'}" payment terms must add up to 100% (currently ${catPctTotal2}%)`, 'error');
           return;
         }
       }
@@ -5550,7 +5550,7 @@ Thank you in advance.</textarea>
     }
 
     function addNewTemplateRow() {
-      newTemplateInstallments.push({ pct: 0, milestone: 'custom', label: `Installment ${newTemplateInstallments.length + 1}` });
+      newTemplateInstallments.push({ pct: 0, milestone: 'custom', label: `Payment Term ${newTemplateInstallments.length + 1}` });
       renderNewTemplateInstallments();
     }
 
@@ -5597,12 +5597,12 @@ Thank you in advance.</textarea>
         return;
       }
       if (!newTemplateInstallments.length) {
-        showToast('Add at least one installment', 'error');
+        showToast('Add at least one payment term', 'error');
         return;
       }
       const total = newTemplateInstallments.reduce((s, i) => s + (parseFloat(i.pct) || 0), 0);
       if (Math.round(total) !== 100) {
-        showToast('Installment percentages must add up to 100%', 'error');
+        showToast('Payment term percentages must add up to 100%', 'error');
         return;
       }
 
@@ -5639,7 +5639,7 @@ Thank you in advance.</textarea>
     }
 
     async function deleteTemplate(id) {
-      if (!confirm('Delete this template? Projects already using it keep their saved installments.')) return;
+      if (!confirm('Delete this template? Projects already using it keep their saved payment terms.')) return;
       try {
         const { error } = await supabaseClient.from('payment_term_templates').delete().eq('id', id);
         if (error) throw error;
