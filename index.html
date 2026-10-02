@@ -2551,17 +2551,23 @@ Thank you in advance.</textarea>
     // Invoice Scheduler is Open-projects-only, always — completed
     // projects don't need future invoices scheduled, so there's no
     // toggle for it (unlike Invoice Amounts / Project Status, which
-    // let you switch to see completed projects too).
-    function matchesDashboardFilters(p) {
-      if (dashboardPM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
+    // let you switch to see completed projects too). excludePM lets the
+    // PM dropdown itself scope its counts to Open projects without also
+    // filtering by whichever PM is currently selected.
+    function matchesDashboardFilters(p, excludePM) {
+      if (dashboardPM && !excludePM && (p['Person Responsible'] || '(None)') !== dashboardPM) return false;
       if ((p['Status'] || 'Open').toLowerCase() !== 'open') return false;
       return true;
+    }
+
+    function getDashboardFilteredProjects(excludePM) {
+      return projects.filter(p => matchesDashboardFilters(p, excludePM));
     }
 
     function renderDashboard() {
       buildDashboardPMDropdown();
 
-      const dashData = projects.filter(matchesDashboardFilters);
+      const dashData = getDashboardFilteredProjects();
 
       const statusCounts = { 'OVERDUE': 0, 'DUE SOON': 0, 'Upcoming': 0, 'No Date': 0 };
 
@@ -2602,9 +2608,12 @@ Thank you in advance.</textarea>
     }
 
 
+    // Counts reflect Open projects only (Invoice Scheduler's permanent
+    // filter), not every PM's full open+completed total.
     function buildDashboardPMDropdown() {
+      const scoped = getDashboardFilteredProjects(true);
       const pms = {};
-      projects.forEach(p => {
+      scoped.forEach(p => {
         const pm = p['Person Responsible'] || '(None)';
         pms[pm] = (pms[pm] || 0) + 1;
       });
@@ -2614,7 +2623,7 @@ Thank you in advance.</textarea>
       if (!menu) return;
       menu.innerHTML = `
         <div class="dropdown-item ${!dashboardPM ? 'selected' : ''}" onclick="selectDashboardPM(null)">
-          <span style="color:#b8902e">✓</span> All PMs (${projects.length})
+          <span style="color:#b8902e">✓</span> All PMs (${scoped.length})
         </div>
       ` + sorted.map(([pm, count]) => `
         <div class="dropdown-item ${dashboardPM === pm ? 'selected' : ''}" onclick="selectDashboardPM('${pm.replace(/'/g, "\\'")}')">
@@ -4564,7 +4573,7 @@ Thank you in advance.</textarea>
     }
 
     function generateCalendarPDF() {
-      const data = projects.filter(matchesDashboardFilters);
+      const data = getDashboardFilteredProjects();
 
       // One entry per project, straight from Next Invoice Date — only
       // overdue / due soon / upcoming (a project with no date is skipped).
