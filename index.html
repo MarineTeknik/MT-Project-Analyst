@@ -925,6 +925,17 @@
       <input type="hidden" id="commentProjectCode">
       <div class="option-group">
         <label style="color:var(--navy-800);font-weight:700">Your Notes</label>
+        <div class="dropdown-wrapper" style="margin-bottom:8px;">
+          <button class="dropdown-btn" type="button" onclick="toggleCommentPhraseDropdown()">+ Quick Phrase <span>▾</span></button>
+          <div class="dropdown-menu" id="commentPhraseMenu">
+            <div class="dropdown-item" onclick="insertCommentPhrase('COMPLETE - INVOICED IN FULL')">COMPLETE - INVOICED IN FULL</div>
+            <div class="dropdown-item" onclick="insertCommentPhrase('CONFIRM NEXT INVOICE')">CONFIRM NEXT INVOICE</div>
+            <div class="dropdown-item" onclick="insertCommentPhrase('WAITING PES')">WAITING PES</div>
+            <div class="dropdown-item" onclick="insertCommentPhrase('WAITING PSS')">WAITING PSS</div>
+            <div class="dropdown-item" onclick="insertCommentPhrase('MISSING PO')">MISSING PO</div>
+            <div class="dropdown-item" onclick="insertCommentPhrase('MISSING QUOTE')">MISSING QUOTE</div>
+          </div>
+        </div>
         <textarea id="financeComment" style="width:100%;padding:10px;border:1.5px solid var(--navy-700);border-radius:7px;font-size:13px;font-family:inherit;resize:vertical;min-height:120px;outline:none;background:var(--bg)" placeholder="Record the latest update..."></textarea>
         <div id="commentDisplay" style="margin-top:12px;padding:12px;background:var(--bg);border-radius:7px;border-left:3px solid var(--brass);display:none;">
           <div style="font-size:11px;color:var(--navy-800);font-weight:700;margin-bottom:8px">Last Saved</div>
@@ -4846,6 +4857,21 @@ Thank you in advance.</textarea>
 
     function closeCommentModal() {
       document.getElementById('commentModal').classList.remove('active');
+    }
+
+    function toggleCommentPhraseDropdown() {
+      document.getElementById('commentPhraseMenu').classList.toggle('active');
+    }
+
+    // Appends a canned phrase to whatever's already in the notes field
+    // (on its own line) rather than overwriting it, so a quick tag like
+    // "MISSING PO" can be combined with other freeform notes.
+    function insertCommentPhrase(phrase) {
+      const textarea = document.getElementById('financeComment');
+      textarea.value = textarea.value.trim() ? `${textarea.value}\n${phrase}` : phrase;
+      document.getElementById('commentPhraseMenu').classList.remove('active');
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
     }
 
     async function saveComment() {
