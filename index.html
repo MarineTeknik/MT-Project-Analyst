@@ -246,7 +246,8 @@
     .checkbox-item { display: flex; align-items: center; gap: 8px; }
     .checkbox-box { width: 15px; height: 15px; border: 1.5px solid var(--border); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--navy-700); flex-shrink: 0; }
     .dropdown-item.selected .checkbox-box { border-color: var(--navy-700); background: #D0E1F2; }
-    .activity-list, .issue-list { display: flex; flex-direction: column; gap: 11px; flex: 1; min-height: 160px; overflow-y: auto; }
+    .activity-list, .issue-list { display: flex; flex-direction: column; gap: 11px; flex: 1; min-height: 160px; max-height: 360px; overflow-y: auto; }
+    .chart-container-scroll { flex: 1; min-height: 160px; max-height: 360px; overflow-y: auto; overflow-x: hidden; }
     .activity-row { display: flex; flex-direction: column; gap: 4px; }
     .activity-row-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink); }
     .activity-row-top span:last-child { color: var(--ink-muted); font-weight: 700; }
@@ -891,8 +892,10 @@
             </div>
             <div class="chart-icon" style="background:#D0E1F2;color:#4D79A8;">👤</div>
           </div>
-          <div class="chart-container" style="height:220px;">
-            <canvas id="statusPmChart"></canvas>
+          <div class="chart-container-scroll">
+            <div class="chart-container" style="height:220px;">
+              <canvas id="statusPmChart"></canvas>
+            </div>
           </div>
         </div>
       </div>
