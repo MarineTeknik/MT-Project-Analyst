@@ -170,13 +170,13 @@
     .cal-cell.cal-today .cal-daynum { color: var(--brass-dark); font-weight: 700; }
     .cal-daynum { font-weight: 500; font-size: 12px; color: var(--ink-muted); text-align: right; margin-bottom: 4px; }
     .cal-codes { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-    .cal-code { display: block; padding: 2.5px 5px; border-radius: 4px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 8.5px; font-weight: 700; color: #ffffff; line-height: 1.35; transition: filter 0.1s ease; }
+    .cal-code { display: block; padding: 4px 6px; border-radius: 5px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; font-weight: 700; color: #ffffff; line-height: 1.35; transition: filter 0.1s ease; }
     .cal-code:hover { filter: brightness(1.12); }
     .cal-code-overdue { background: var(--overdue); }
     .cal-code-duesoon { background: var(--duesoon); }
     .cal-code-upcoming { background: var(--upcoming); }
     .cal-code-invoiced { background: var(--navy-700); }
-    .cal-code-more { font-size: 8.5px; color: var(--ink-muted); font-weight: 600; padding-left: 3px; margin-top: 1px; }
+    .cal-code-more { font-size: 9.5px; color: var(--ink-muted); font-weight: 600; padding-left: 3px; margin-top: 1px; }
     .cal-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 11px; color: var(--ink-muted); }
     .cal-legend-item { display: flex; align-items: center; gap: 6px; }
     .cal-legend-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
@@ -2696,7 +2696,8 @@ Thank you in advance.</textarea>
           const codeSpans = shown.map(x => {
             const cls = x.status === 'OVERDUE' ? 'cal-code-overdue' : x.status === 'DUE SOON' ? 'cal-code-duesoon' : 'cal-code-upcoming';
             const codeAttr = escapeHtml(x.p['Project Code']).replace(/'/g, "\\'");
-            return `<span class="cal-code ${cls}" title="Click for full project details" onclick="openProjectDetail('${codeAttr}')">${escapeHtml(x.p['Project Code'])} · ${escapeHtml(x.p['Person Responsible'] || 'Unassigned')}</span>`;
+            const pmTitle = escapeHtml(x.p['Person Responsible'] || 'Unassigned');
+            return `<span class="cal-code ${cls}" title="${pmTitle} — click for full project details" onclick="openProjectDetail('${codeAttr}')">${escapeHtml(x.p['Project Code'])}</span>`;
           }).join('');
           const moreHtml = extra > 0 ? `<span class="cal-code-more">+${extra} more</span>` : '';
           codesHtml = `<div class="cal-codes">${codeSpans}${moreHtml}</div>`;
