@@ -2252,7 +2252,7 @@ Thank you in advance.</textarea>
             <td style="text-align:right">${(p['% invoiced'] || 0).toFixed(1)}%</td>
             <td><button class="flag-btn ${fl.contracts ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'contracts')">${fl.contracts ? '🚩' : '—'}</button></td>
             <td><button class="flag-btn ${fl.estimation ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'estimation')">${fl.estimation ? '🚩' : '—'}</button></td>
-            <td style="text-align:left;padding:8px 12px;font-size:12px;color:var(--ink-soft);white-space:pre-wrap;word-break:break-word;background:${cm.finance ? '#D0E1F2' : 'transparent'}">${cm.finance ? escapeHtml(cm.finance) : '—'}</td>
+            <td title="${escapeHtml(cm.finance || '')}" style="text-align:left;padding:8px 12px;font-size:12px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${cm.finance ? '#D0E1F2' : 'transparent'}">${cm.finance ? escapeHtml(cm.finance) : '—'}</td>
             <td><button class="btn" style="padding:6px 12px;font-size:11px;cursor:pointer;background:var(--navy-700);color:#fff;border-radius:999px;" onclick="openCommentModal('${escapeHtml(code)}')">${cm.finance ? '✏️' : '➕'}</button></td>
           </tr>
         `;
@@ -4179,13 +4179,16 @@ Thank you in advance.</textarea>
         doc.text(`${section.data.length} project${section.data.length === 1 ? '' : 's'}`, marginX + 12 + labelWidth + 14, cursorY + 12);
         cursorY += 24;
 
-        const tableColumns = ['Code', 'Project', 'PM', 'PO Number', 'Reference', 'Value', 'Invoiced', 'Remaining', '% Inv', 'Finance Notes'];
+        // Project description is dropped here — Code already identifies
+        // the project uniquely, and the column ate space PO Number,
+        // Reference and Finance Notes needed badly (see the "Project"
+        // column in the old layout). Freed width goes to those instead.
+        const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Value', 'Invoiced', 'Remaining', '% Inv', 'Finance Notes'];
         const tableRows = section.data.map(p => {
           const code = p['Project Code'];
           const cm = comments[code] || {};
           return [
             code,
-            p['Project Name'] || '',
             p['Person Responsible'] || '',
             p['PO Number'] || '',
             p['Your Reference'] || '',
@@ -4198,7 +4201,7 @@ Thank you in advance.</textarea>
         });
 
         tableRows.push([
-          { content: 'Subtotal', colSpan: 5, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
+          { content: 'Subtotal', colSpan: 4, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Project Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Invoiced Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Remaining Inv')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
@@ -4214,16 +4217,15 @@ Thank you in advance.</textarea>
           headStyles: { fillColor: BLUE, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
           alternateRowStyles: { fillColor: LIGHT },
           columnStyles: {
-            0: { cellWidth: 48 },
-            1: { cellWidth: 108 },
-            2: { cellWidth: 68 },
-            3: { cellWidth: 55 },
-            4: { cellWidth: 60 },
-            5: { cellWidth: 70, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            6: { cellWidth: 70, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            7: { cellWidth: 70, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            8: { cellWidth: 38, halign: 'right' },
-            9: { cellWidth: 'auto' }
+            0: { cellWidth: 55 },
+            1: { cellWidth: 85 },
+            2: { cellWidth: 70 },
+            3: { cellWidth: 75 },
+            4: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            5: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            6: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            7: { cellWidth: 40, halign: 'right' },
+            8: { cellWidth: 'auto' }
           },
           margin: { left: marginX, right: marginX }
         });
