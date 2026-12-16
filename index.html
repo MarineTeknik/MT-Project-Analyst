@@ -4201,16 +4201,22 @@ Thank you in advance.</textarea>
 
         // Project description, Contracts, Estimation, % Inv, Remaining,
         // and Status are deliberately left out to save space — everything
-        // else from the Tracker is included. Neither is shown as a
-        // column, but rows are still ordered by them: invoice status
-        // first (Overdue, then Due Soon, Upcoming, No Due Date — matters
-        // most when sections aren't already split by it, e.g. the "All
-        // Projects" single-section report), then Open before Completed
-        // within each.
+        // else from the Tracker is included. Rows are still ordered by
+        // them though: invoice status first (Overdue, then Due Soon,
+        // Upcoming, No Due Date — matters most when sections aren't
+        // already split by it, e.g. the "All Projects" single-section
+        // report), then by Next Invoice Date within each status bucket
+        // (most overdue / soonest due first, matching the Tracker's own
+        // default sort), then Open before Completed as a final tie-break.
         const sectionData = section.data.slice().sort((a, b) => {
           const ia = PDF_INVOICE_STATUS_ORDER[a.invoiceStatus] ?? 4;
           const ib = PDF_INVOICE_STATUS_ORDER[b.invoiceStatus] ?? 4;
           if (ia !== ib) return ia - ib;
+          const aDate = parseFlexibleDate(a['Next Invoice Date']);
+          const bDate = parseFlexibleDate(b['Next Invoice Date']);
+          if (aDate && bDate && aDate - bDate !== 0) return aDate - bDate;
+          if (aDate && !bDate) return -1;
+          if (!aDate && bDate) return 1;
           const sa = (a['Status'] || 'Open').toLowerCase();
           const sb = (b['Status'] || 'Open').toLowerCase();
           if (sa === sb) return 0;
