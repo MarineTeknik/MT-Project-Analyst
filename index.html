@@ -4181,9 +4181,17 @@ Thank you in advance.</textarea>
 
         // Project description, Contracts, Estimation, % Inv, Remaining,
         // and Status are deliberately left out to save space — everything
-        // else from the Tracker is included.
+        // else from the Tracker is included. Status isn't shown as a
+        // column, but rows are still grouped by it (Open first, then
+        // Completed) so a section with a mix of both doesn't interleave.
+        const sectionData = section.data.slice().sort((a, b) => {
+          const sa = (a['Status'] || 'Open').toLowerCase();
+          const sb = (b['Status'] || 'Open').toLowerCase();
+          if (sa === sb) return 0;
+          return sa === 'open' ? -1 : 1;
+        });
         const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Start', 'End', 'Next Inv', 'Value', 'Invoiced', 'Finance Notes'];
-        const tableRows = section.data.map(p => {
+        const tableRows = sectionData.map(p => {
           const code = p['Project Code'];
           const cm = comments[code] || {};
           return [
