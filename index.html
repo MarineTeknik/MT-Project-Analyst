@@ -2202,6 +2202,21 @@ Thank you in advance.</textarea>
           // back instead of the front. ?? only falls back on null/undefined.
           aVal = statusOrder[aVal] ?? 9;
           bVal = statusOrder[bVal] ?? 9;
+          if (aVal === bVal) {
+            // Within the same status bucket, surface the most pressing
+            // invoice first — earliest Next Invoice Date, i.e. most
+            // overdue or soonest due — so this never needs a manual
+            // filter/sort click to see what needs attention right now.
+            const aDate = parseFlexibleDate(a['Next Invoice Date']);
+            const bDate = parseFlexibleDate(b['Next Invoice Date']);
+            if (aDate && bDate) {
+              const diff = aDate - bDate;
+              return sortDir === 'asc' ? diff : -diff;
+            }
+            if (aDate && !bDate) return -1;
+            if (!aDate && bDate) return 1;
+            return 0;
+          }
         }
         if (typeof aVal === 'string') aVal = aVal.toLowerCase();
         if (typeof bVal === 'string') bVal = bVal.toLowerCase();
