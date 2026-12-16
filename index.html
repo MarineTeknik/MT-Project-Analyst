@@ -2197,8 +2197,11 @@ Thank you in advance.</textarea>
         let aVal = a[sortCol];
         let bVal = b[sortCol];
         if (sortCol === 'invoiceStatus') {
-          aVal = statusOrder[aVal] || 9;
-          bVal = statusOrder[bVal] || 9;
+          // Overdue maps to 0, which `|| 9` treated as falsy and
+          // silently replaced with 9 — sorting Overdue rows to the very
+          // back instead of the front. ?? only falls back on null/undefined.
+          aVal = statusOrder[aVal] ?? 9;
+          bVal = statusOrder[bVal] ?? 9;
         }
         if (typeof aVal === 'string') aVal = aVal.toLowerCase();
         if (typeof bVal === 'string') bVal = bVal.toLowerCase();
