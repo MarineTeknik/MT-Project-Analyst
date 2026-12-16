@@ -4199,15 +4199,16 @@ Thank you in advance.</textarea>
         doc.text(`${section.data.length} project${section.data.length === 1 ? '' : 's'}`, marginX + 12 + labelWidth + 14, cursorY + 12);
         cursorY += 24;
 
-        // Project description, Contracts, Estimation, % Inv, Remaining,
-        // and Status are deliberately left out to save space — everything
-        // else from the Tracker is included. Rows are still ordered by
-        // them though: invoice status first (Overdue, then Due Soon,
-        // Upcoming, No Due Date — matters most when sections aren't
-        // already split by it, e.g. the "All Projects" single-section
-        // report), then by Next Invoice Date within each status bucket
-        // (most overdue / soonest due first, matching the Tracker's own
-        // default sort), then Open before Completed as a final tie-break.
+        // Project description, Contracts, Estimation, and % Inv are
+        // deliberately left out to save space — everything else from
+        // the Tracker is included, including Status (invoice status —
+        // Overdue/Due Soon/Upcoming/No Date) and Remaining. Rows are
+        // ordered: invoice status first (matters most when sections
+        // aren't already split by it, e.g. the "All Projects" single-
+        // section report), then by Next Invoice Date within each status
+        // bucket (most overdue / soonest due first, matching the
+        // Tracker's own default sort), then Open before Completed as a
+        // final tie-break.
         const sectionData = section.data.slice().sort((a, b) => {
           const ia = PDF_INVOICE_STATUS_ORDER[a.invoiceStatus] ?? 4;
           const ib = PDF_INVOICE_STATUS_ORDER[b.invoiceStatus] ?? 4;
@@ -4222,7 +4223,7 @@ Thank you in advance.</textarea>
           if (sa === sb) return 0;
           return sa === 'open' ? -1 : 1;
         });
-        const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Start', 'End', 'Next Inv', 'Value', 'Invoiced', 'Finance Notes'];
+        const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Start', 'End', 'Next Inv', 'Status', 'Value', 'Invoiced', 'Remaining', 'Finance Notes'];
         const tableRows = sectionData.map(p => {
           const code = p['Project Code'];
           const cm = comments[code] || {};
@@ -4234,19 +4235,29 @@ Thank you in advance.</textarea>
             formatDate(p['Project Start']),
             formatDate(p['Project End']),
             formatDate(p['Next Invoice Date']),
+            p.invoiceStatus || '',
             formatCurrency(p['Project Value']),
             formatCurrency(p['Invoiced Value']),
+            formatCurrency(p['Remaining Inv']),
             cm.finance || ''
           ];
         });
 
         tableRows.push([
-          { content: 'Subtotal', colSpan: 7, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
+          { content: 'Subtotal', colSpan: 8, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Project Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Invoiced Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
+          { content: formatCurrency(pdfSum(section.data, 'Remaining Inv')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: '', styles: { fillColor: [230, 235, 244] } }
         ]);
 
+        // Every column except Finance Notes is forced to a single line
+        // (overflow: 'ellipsize') and sized generously for real data —
+        // e.g. PM wide enough that "Piotr Grzegorz Wojcik" never wraps.
+        // Finance Notes is the one column that's allowed — and expected
+        // — to wrap across multiple lines for a long note; cellPadding/
+        // valign:'middle' at the table level keeps every other column's
+        // single line of text vertically centered in that taller row.
         doc.autoTable({
           head: [tableColumns],
           body: tableRows,
@@ -4255,16 +4266,18 @@ Thank you in advance.</textarea>
           headStyles: { fillColor: BLUE, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
           alternateRowStyles: { fillColor: LIGHT },
           columnStyles: {
-            0: { cellWidth: 70, overflow: 'ellipsize' },
-            1: { cellWidth: 85 },
-            2: { cellWidth: 70 },
-            3: { cellWidth: 75 },
-            4: { cellWidth: 55, halign: 'center' },
-            5: { cellWidth: 55, halign: 'center' },
-            6: { cellWidth: 55, halign: 'center' },
-            7: { cellWidth: 75, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            8: { cellWidth: 75, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            9: { cellWidth: 'auto' }
+            0: { cellWidth: 75, overflow: 'ellipsize' },
+            1: { cellWidth: 120, overflow: 'ellipsize' },
+            2: { cellWidth: 85, overflow: 'ellipsize' },
+            3: { cellWidth: 120, overflow: 'ellipsize' },
+            4: { cellWidth: 50, halign: 'center', overflow: 'ellipsize' },
+            5: { cellWidth: 50, halign: 'center', overflow: 'ellipsize' },
+            6: { cellWidth: 50, halign: 'center', overflow: 'ellipsize' },
+            7: { cellWidth: 60, halign: 'center', overflow: 'ellipsize' },
+            8: { cellWidth: 75, halign: 'right', overflow: 'ellipsize', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            9: { cellWidth: 75, halign: 'right', overflow: 'ellipsize', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            10: { cellWidth: 75, halign: 'right', overflow: 'ellipsize', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            11: { cellWidth: 260 }
           },
           margin: { left: marginX, right: marginX }
         });
