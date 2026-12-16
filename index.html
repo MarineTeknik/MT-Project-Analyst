@@ -4179,11 +4179,10 @@ Thank you in advance.</textarea>
         doc.text(`${section.data.length} project${section.data.length === 1 ? '' : 's'}`, marginX + 12 + labelWidth + 14, cursorY + 12);
         cursorY += 24;
 
-        // Project description is dropped here — Code already identifies
-        // the project uniquely, and the column ate space PO Number,
-        // Reference and Finance Notes needed badly (see the "Project"
-        // column in the old layout). Freed width goes to those instead.
-        const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Value', 'Invoiced', 'Remaining', '% Inv', 'Finance Notes'];
+        // Project description, Contracts, Estimation, % Inv, Remaining,
+        // and Status are deliberately left out to save space — everything
+        // else from the Tracker is included.
+        const tableColumns = ['Code', 'PM', 'PO Number', 'Reference', 'Start', 'End', 'Next Inv', 'Value', 'Invoiced', 'Finance Notes'];
         const tableRows = section.data.map(p => {
           const code = p['Project Code'];
           const cm = comments[code] || {};
@@ -4192,20 +4191,19 @@ Thank you in advance.</textarea>
             p['Person Responsible'] || '',
             p['PO Number'] || '',
             p['Your Reference'] || '',
+            formatDate(p['Project Start']),
+            formatDate(p['Project End']),
+            formatDate(p['Next Invoice Date']),
             formatCurrency(p['Project Value']),
             formatCurrency(p['Invoiced Value']),
-            formatCurrency(p['Remaining Inv']),
-            (p['% invoiced'] || 0).toFixed(1) + '%',
             cm.finance || ''
           ];
         });
 
         tableRows.push([
-          { content: 'Subtotal', colSpan: 4, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
+          { content: 'Subtotal', colSpan: 7, styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Project Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
           { content: formatCurrency(pdfSum(section.data, 'Invoiced Value')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
-          { content: formatCurrency(pdfSum(section.data, 'Remaining Inv')), styles: { fontStyle: 'bold', halign: 'right', fillColor: [230, 235, 244] } },
-          { content: '', styles: { fillColor: [230, 235, 244] } },
           { content: '', styles: { fillColor: [230, 235, 244] } }
         ]);
 
@@ -4221,11 +4219,12 @@ Thank you in advance.</textarea>
             1: { cellWidth: 85 },
             2: { cellWidth: 70 },
             3: { cellWidth: 75 },
-            4: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            5: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            6: { cellWidth: 72, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
-            7: { cellWidth: 40, halign: 'right' },
-            8: { cellWidth: 'auto' }
+            4: { cellWidth: 55, halign: 'center' },
+            5: { cellWidth: 55, halign: 'center' },
+            6: { cellWidth: 55, halign: 'center' },
+            7: { cellWidth: 75, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            8: { cellWidth: 75, halign: 'right', cellPadding: { top: 5, bottom: 5, left: 3, right: 4 } },
+            9: { cellWidth: 'auto' }
           },
           margin: { left: marginX, right: marginX }
         });
