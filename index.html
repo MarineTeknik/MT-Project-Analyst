@@ -4083,6 +4083,8 @@ Thank you in advance.</textarea>
       return data.reduce((sum, p) => sum + (parseFloat(p[field]) || 0), 0);
     }
 
+    const PDF_INVOICE_STATUS_ORDER = { 'OVERDUE': 0, 'DUE SOON': 1, 'Upcoming': 2, 'No Date': 3 };
+
     function generatePDF() {
       const sections = getReportSections();
       const anyData = sections.some(s => s.data.length);
@@ -4181,10 +4183,16 @@ Thank you in advance.</textarea>
 
         // Project description, Contracts, Estimation, % Inv, Remaining,
         // and Status are deliberately left out to save space — everything
-        // else from the Tracker is included. Status isn't shown as a
-        // column, but rows are still grouped by it (Open first, then
-        // Completed) so a section with a mix of both doesn't interleave.
+        // else from the Tracker is included. Neither is shown as a
+        // column, but rows are still ordered by them: invoice status
+        // first (Overdue, then Due Soon, Upcoming, No Due Date — matters
+        // most when sections aren't already split by it, e.g. the "All
+        // Projects" single-section report), then Open before Completed
+        // within each.
         const sectionData = section.data.slice().sort((a, b) => {
+          const ia = PDF_INVOICE_STATUS_ORDER[a.invoiceStatus] ?? 4;
+          const ib = PDF_INVOICE_STATUS_ORDER[b.invoiceStatus] ?? 4;
+          if (ia !== ib) return ia - ib;
           const sa = (a['Status'] || 'Open').toLowerCase();
           const sb = (b['Status'] || 'Open').toLowerCase();
           if (sa === sb) return 0;
