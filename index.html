@@ -13,6 +13,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap');
     :root {
@@ -1177,6 +1178,11 @@
             <div class="option-desc">One report pulling key stats and priority items from Tracker, Invoice Scheduling, Payment Terms, and Project Status — scoped to the Include/Status/PM filters above, same as the other formats</div>
           </div>
         </div>
+      </div>
+      <div class="option-group" style="border-top:1px solid var(--border);padding-top:18px;">
+        <label>Bulk Export</label>
+        <p style="font-size:11.5px;color:var(--ink-muted);margin:-4px 0 12px;line-height:1.5;">Generates one ZIP with a Contracts-flagged report, an Estimation-flagged report, and one report per PM covering their Overdue, Due Soon, Upcoming, and No Due Date projects — so everyone's manager can get their own report at once. Ignores the Include/Status/PM selections above.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="exportAllReportsZip()">📦 Download All Reports (.zip)</button>
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeExportModal()">Cancel</button>
@@ -4103,14 +4109,12 @@ Thank you in advance.</textarea>
 
     const PDF_INVOICE_STATUS_ORDER = { 'OVERDUE': 0, 'DUE SOON': 1, 'Upcoming': 2, 'No Date': 3 };
 
-    function generatePDF() {
-      const sections = getReportSections();
-      const anyData = sections.some(s => s.data.length);
-      if (!anyData) {
-        showToast('No projects match the selected filters', 'error');
-        return;
-      }
-
+    // Builds one Management Report PDF (doc, not yet saved) from the
+    // given sections. Shared by generatePDF() (the single-report export
+    // in the modal, which saves it under the live Include/Status/PM
+    // selections) and exportAllReportsZip() (which calls this once per
+    // report it bundles into a ZIP) so the drawing code only lives once.
+    function buildReportPDF(sections) {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'tabloid' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -4299,11 +4303,91 @@ Thank you in advance.</textarea>
         doc.text(`Page ${i} of ${totalPages}`, pageWidth - marginX, pageHeight - 20, { align: 'right' });
       }
 
+      return doc;
+    }
+
+    function generatePDF() {
+      const sections = getReportSections();
+      const anyData = sections.some(s => s.data.length);
+      if (!anyData) {
+        showToast('No projects match the selected filters', 'error');
+        return;
+      }
+
+      const doc = buildReportPDF(sections);
       const reportLabel = reportFileLabel(sections);
       const fileName = `MarineTeknik_${reportLabel}_${new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }).replace(/\//g, '-')}.pdf`;
       doc.save(fileName);
       closeExportModal();
       showToast('✓ PDF report exported');
+    }
+
+    // Bundles several fixed-scope reports into one ZIP: Contracts-
+    // flagged, Estimation-flagged, and one per-PM report (Overdue/Due
+    // Soon/Upcoming/No Due Date) for every PM with at least one matching
+    // project. Ignores the Include/Status/PM selections in the modal —
+    // this is a separate, comprehensive "give my manager everything"
+    // export, not a configurable single report.
+    async function exportAllReportsZip() {
+      if (typeof JSZip === 'undefined') {
+        showToast('ZIP library failed to load — check your connection and try again', 'error');
+        return;
+      }
+
+      const reportDefs = [
+        { filename: 'Contracts_Flagged.pdf', sections: [{ key: 'contracts', label: REPORT_FILTER_LABELS.contracts, data: projects.filter(p => matchesReportFilter(p, 'contracts')) }] },
+        { filename: 'Estimation_Flagged.pdf', sections: [{ key: 'estimation', label: REPORT_FILTER_LABELS.estimation, data: projects.filter(p => matchesReportFilter(p, 'estimation')) }] }
+      ];
+
+      const pmNames = Array.from(new Set(
+        projects.map(p => p['Person Responsible']).filter(pm => pm && pm.trim())
+      )).sort((a, b) => a.localeCompare(b));
+
+      pmNames.forEach(pm => {
+        const sections = ['overdue', 'duesoon', 'upcoming', 'nodate'].map(key => ({
+          key,
+          label: REPORT_FILTER_LABELS[key],
+          data: projects.filter(p => p['Person Responsible'] === pm && matchesReportFilter(p, key))
+        }));
+        const safeName = pm.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '');
+        reportDefs.push({ filename: `PM_${safeName}.pdf`, sections });
+      });
+
+      const nonEmptyDefs = reportDefs.filter(d => d.sections.some(s => s.data.length));
+      if (!nonEmptyDefs.length) {
+        showToast('No projects available to build any reports', 'error');
+        return;
+      }
+
+      showToast(`Building ${nonEmptyDefs.length} reports…`);
+
+      // Let the toast paint before the synchronous PDF rendering below
+      // blocks the main thread — this can take a few seconds across
+      // many PMs.
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      try {
+        const zip = new JSZip();
+        nonEmptyDefs.forEach(def => {
+          const doc = buildReportPDF(def.sections);
+          zip.file(def.filename, doc.output('blob'));
+        });
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `MarineTeknik_All_Reports_${new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }).replace(/\//g, '-')}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        closeExportModal();
+        showToast(`✓ ${nonEmptyDefs.length} reports exported`);
+      } catch (e) {
+        console.error('Bulk export error:', e);
+        showToast('Error building the ZIP file', 'error');
+      }
     }
 
     // ============================================================
