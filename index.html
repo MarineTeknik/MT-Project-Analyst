@@ -31,6 +31,16 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    /* Hides every edit/import/clear control for non-admin accounts (see
+       ADMIN_EMAILS). Applies to any element tagged admin-only, whenever
+       it was created — including rows rendered after login. */
+    body.viewer-mode .admin-only { display: none !important; }
+    /* Plain read-only stand-in shown only in viewer mode, e.g. a flag
+       icon without the button that would otherwise toggle it. */
+    .viewer-only-indicator { display: none; font-size: 15px; }
+    body.viewer-mode .viewer-only-indicator { display: inline-block; }
+    /* Workspace (Tracker/Invoice Amounts) is admin-only; viewers only see Executive Overview. */
+    body.viewer-mode .workspace-only { display: none !important; }
     .container { max-width: 100%; margin: 0 auto; }
     .header { background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 50%, var(--navy-700) 100%); color: #f4f6f8; padding: 26px 24px 24px; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 100; border-radius: 0 0 22px 22px; }
     .header-content { max-width: 100%; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
@@ -474,16 +484,16 @@
         <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Hard-reload the app to pick up the latest version and data">⟳ Refresh</button>
         <button class="btn btn-secondary" onclick="handleLogout()">Sign Out</button>
       </div>
-      <button class="btn btn-secondary" onclick="clearAllData()">Clear</button>
-      <button class="btn btn-secondary" onclick="openImportModal()">Import</button>
+      <button class="btn btn-secondary admin-only" onclick="clearAllData()">Clear</button>
+      <button class="btn btn-secondary admin-only" onclick="openImportModal()">Import</button>
     </div>
   </div>
 </div>
 
   <div class="tabs" id="tabsBar">
-    <span class="tab-group-label tab-mode-workspace">Workspace</span>
-    <button class="tab tab-mode-workspace" data-tab="tracker" onclick="switchTab('tracker')">Tracker</button>
-    <button class="tab tab-mode-workspace" data-tab="amounts" onclick="switchTab('amounts')">Invoice Amounts</button>
+    <span class="tab-group-label tab-mode-workspace workspace-only">Workspace</span>
+    <button class="tab tab-mode-workspace workspace-only" data-tab="tracker" onclick="switchTab('tracker')">Tracker</button>
+    <button class="tab tab-mode-workspace workspace-only" data-tab="amounts" onclick="switchTab('amounts')">Invoice Amounts</button>
     <span class="tab-group-label tab-mode-executive">Executive Overview</span>
     <button class="tab tab-mode-executive" data-tab="dashboard" onclick="switchTab('dashboard')">Invoice Scheduler</button>
     <button class="tab tab-mode-executive" data-tab="status" onclick="switchTab('status')">Project Status</button>
@@ -503,7 +513,7 @@
           </svg>
         </div>
         <div class="home-right">
-          <button class="home-go" type="button" onclick="switchTab('tracker')">
+          <button class="home-go workspace-only" type="button" onclick="switchTab('tracker')">
             <span class="home-go-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/></svg></span>
             <span>
               <h2>Workspace</h2>
@@ -935,7 +945,7 @@
       <input type="hidden" id="commentProjectCode">
       <div class="option-group">
         <label style="color:var(--navy-800);font-weight:700">Your Notes</label>
-        <div class="dropdown-wrapper" style="margin-bottom:8px;">
+        <div class="dropdown-wrapper admin-only" style="margin-bottom:8px;">
           <button class="dropdown-btn" type="button" onclick="toggleCommentPhraseDropdown()">+ Quick Phrase <span>▾</span></button>
           <div class="dropdown-menu" id="commentPhraseMenu"></div>
         </div>
@@ -947,7 +957,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeCommentModal()">Cancel</button>
-        <button class="btn-export" onclick="saveComment()">Save</button>
+        <button class="btn-export admin-only" onclick="saveComment()">Save</button>
       </div>
     </div>
   </div>
@@ -1001,9 +1011,9 @@
         <label style="display:block;font-size:11px;font-weight:700;color:var(--navy-800);margin-bottom:8px;">Actual amount for the next invoice</label>
         <div style="display:flex;gap:8px;">
           <input type="number" id="invoiceAmountManualInput" step="0.01" min="0" placeholder="e.g. 45000" style="flex:1;padding:12px;border:1.5px solid var(--navy-700);border-radius:9px;font-size:15px;font-family:inherit;outline:none;background:var(--bg)">
-          <button class="btn-export" onclick="saveInvoiceAmountOverride()">Save</button>
+          <button class="btn-export admin-only" onclick="saveInvoiceAmountOverride()">Save</button>
         </div>
-        <button class="btn-cancel" style="color:var(--overdue);border-color:var(--overdue);margin-top:10px;" onclick="clearInvoiceAmountOverride()">Clear override</button>
+        <button class="btn-cancel admin-only" style="color:var(--overdue);border-color:var(--overdue);margin-top:10px;" onclick="clearInvoiceAmountOverride()">Clear override</button>
         <div style="font-size:11.5px;color:var(--ink-muted);margin-top:12px;">A one-off number for a single upcoming invoice. Good for simple jobs that don't need a full payment plan.</div>
       </div>
 
@@ -1012,7 +1022,7 @@
         <div style="font-size:11px;font-weight:700;color:var(--navy-700);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Categories (each a $ share of Project Value)</div>
         <div id="planCategoriesContainer"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;margin-bottom:22px;flex-wrap:wrap;gap:8px;">
-          <button class="btn" style="padding:7px 14px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;font-size:11.5px;cursor:pointer;color:var(--ink-soft);" onclick="addCategoryRow()">+ Add Category</button>
+          <button class="btn admin-only" style="padding:7px 14px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;font-size:11.5px;cursor:pointer;color:var(--ink-soft);" onclick="addCategoryRow()">+ Add Category</button>
           <span id="planCategoryTotalIndicator" style="font-size:12px;font-weight:700;"></span>
         </div>
 
@@ -1022,12 +1032,12 @@
             <span>Amount</span><span>Milestone</span><span>Date</span><span>Label</span><span>Amount</span><span>Invoiced</span><span></span>
           </div>
           <div id="planFixedRowsContainer"></div>
-          <button class="btn" style="padding:7px 14px;background:#fef0d6;border:1px dashed var(--brass-dark);border-radius:8px;font-size:11.5px;cursor:pointer;color:var(--brass-dark);font-weight:600;margin-top:8px;" onclick="addFixedAmountRow()">+ Add Change Order</button>
+          <button class="btn admin-only" style="padding:7px 14px;background:#fef0d6;border:1px dashed var(--brass-dark);border-radius:8px;font-size:11.5px;cursor:pointer;color:var(--brass-dark);font-weight:600;margin-top:8px;" onclick="addFixedAmountRow()">+ Add Change Order</button>
         </div>
 
         <div id="planAdjustedValue" style="display:none;font-size:11px;color:var(--ink-muted);margin-top:14px;text-align:right;"></div>
 
-        <div style="display:flex;gap:8px;margin-top:16px;">
+        <div class="admin-only" style="display:flex;gap:8px;margin-top:16px;">
           <button class="btn-cancel" style="color:var(--overdue);border-color:var(--overdue);" onclick="clearPaymentPlan()">Clear Plan</button>
           <button class="btn-export" onclick="savePaymentPlan()">Save Plan</button>
         </div>
@@ -1054,7 +1064,7 @@
         ⚠ Setup needed — the payment plan tables don't exist in this Supabase project yet. Run the setup SQL, then reload this page.
       </div>
       <div id="templateListContainer" style="max-height:220px;overflow-y:auto;margin-bottom:18px;"></div>
-      <div class="option-group">
+      <div class="option-group admin-only">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <label id="templateFormLabel" style="color:var(--navy-800);font-weight:700;margin-bottom:0;">New Template</label>
           <a href="#" id="templateCancelEditLink" onclick="resetTemplateForm();return false;" style="display:none;font-size:11px;color:var(--overdue);font-weight:600;">Cancel Edit</a>
@@ -1071,7 +1081,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeTemplateManagerModal()">Close</button>
-        <button class="btn-export" id="templateSaveBtn" onclick="saveNewTemplate()">Save Template</button>
+        <button class="btn-export admin-only" id="templateSaveBtn" onclick="saveNewTemplate()">Save Template</button>
       </div>
     </div>
   </div>
@@ -1337,6 +1347,23 @@ Thank you in advance.</textarea>
 
     let dataLoadedForSession = false;
 
+    // Everyone who can log in can see everything (view-only by default);
+    // only these two accounts can make changes (import, clear, edit
+    // flags/notes/payment terms/templates/quick phrases). This is a
+    // client-side convenience that hides edit controls and blocks the
+    // app's own save/delete functions — it is NOT the real security
+    // boundary. The actual enforcement has to be Supabase Row Level
+    // Security on every table, since anyone could otherwise call the
+    // Supabase REST API directly and bypass this page entirely.
+    const ADMIN_EMAILS = ['accounts.receivable@marineteknik.com', 'agnieszka.kubiak@marineteknik.com'];
+    let isAdmin = false;
+
+    function requireAdmin() {
+      if (isAdmin) return true;
+      showToast('View only — you don\'t have permission to make changes', 'error');
+      return false;
+    }
+
     // Supabase delivers invite and password-reset links as a URL hash
     // like #access_token=...&type=invite (or type=recovery). It signs
     // the user in automatically on page load, but they still need to
@@ -1391,6 +1418,9 @@ Thank you in advance.</textarea>
 
         const emailEl = document.getElementById('currentUserEmail');
         if (emailEl) emailEl.textContent = session.user.email || '';
+
+        isAdmin = ADMIN_EMAILS.includes((session.user.email || '').trim().toLowerCase());
+        document.body.classList.toggle('viewer-mode', !isAdmin);
 
         if (!dataLoadedForSession) {
           dataLoadedForSession = true;
@@ -2274,10 +2304,10 @@ Thank you in advance.</textarea>
             <td class="currency">${formatCurrency(p['Invoiced Value'])}</td>
             <td class="currency">${formatCurrency(p['Remaining Inv'])}</td>
             <td style="text-align:right">${(p['% invoiced'] || 0).toFixed(1)}%</td>
-            <td><button class="flag-btn ${fl.contracts ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'contracts')">${fl.contracts ? '🚩' : '—'}</button></td>
-            <td><button class="flag-btn ${fl.estimation ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'estimation')">${fl.estimation ? '🚩' : '—'}</button></td>
+            <td><button class="flag-btn admin-only ${fl.contracts ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'contracts')">${fl.contracts ? '🚩' : '—'}</button><span class="viewer-only-indicator">${fl.contracts ? '🚩' : '—'}</span></td>
+            <td><button class="flag-btn admin-only ${fl.estimation ? 'flagged' : ''}" onclick="toggleFlag('${code}', 'estimation')">${fl.estimation ? '🚩' : '—'}</button><span class="viewer-only-indicator">${fl.estimation ? '🚩' : '—'}</span></td>
             <td title="${escapeHtml(cm.finance || '')}" style="text-align:left;padding:8px 12px;font-size:12px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${cm.finance ? '#D0E1F2' : 'transparent'}">${cm.finance ? escapeHtml(cm.finance) : '—'}</td>
-            <td><button class="btn" style="padding:6px 12px;font-size:11px;cursor:pointer;background:var(--navy-700);color:#fff;border-radius:999px;" onclick="openCommentModal('${escapeHtml(code)}')">${cm.finance ? '✏️' : '➕'}</button></td>
+            <td><button class="btn admin-only" style="padding:6px 12px;font-size:11px;cursor:pointer;background:var(--navy-700);color:#fff;border-radius:999px;" onclick="openCommentModal('${escapeHtml(code)}')">${cm.finance ? '✏️' : '➕'}</button></td>
           </tr>
         `;
       }).join('');
@@ -2333,6 +2363,7 @@ Thank you in advance.</textarea>
     }
 
     async function toggleFlag(code, type) {
+      if (!requireAdmin()) return;
       if (!flags[code]) flags[code] = { contracts: false, estimation: false };
       flags[code][type] = !flags[code][type];
 
@@ -2378,6 +2409,10 @@ Thank you in advance.</textarea>
     window.addEventListener('resize', sizeHomePage);
 
     function switchTab(tab) {
+      if (!isAdmin && TAB_MODE[tab] === 'workspace') {
+        showToast('View only — the Workspace is restricted to admins', 'error');
+        tab = 'home';
+      }
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       const pageEl = document.getElementById('page-' + tab);
@@ -4854,6 +4889,7 @@ Thank you in advance.</textarea>
     }
 
     async function handleImport(event) {
+      if (!requireAdmin()) { event.target.value = ''; return; }
       const file = event.target.files[0];
       if (!file) return;
 
@@ -4972,6 +5008,7 @@ Thank you in advance.</textarea>
     }
 
     async function clearAllData() {
+      if (!requireAdmin()) return;
       if (!confirm('Are you sure you want to clear all data? This cannot be undone.')) {
         return;
       }
@@ -5047,6 +5084,7 @@ Thank you in advance.</textarea>
       document.getElementById('commentProjectCode').value = code;
       document.getElementById('commentProjectInfo').textContent = proj ? proj['Project Name'] : code;
       document.getElementById('financeComment').value = cm.finance || '';
+      document.getElementById('financeComment').readOnly = !isAdmin;
       buildCommentPhraseMenu();
 
       const commentDisplay = document.getElementById('commentDisplay');
@@ -5090,7 +5128,7 @@ Thank you in advance.</textarea>
       const rows = quickPhrases.map(p => {
         const safeText = escapeHtml(p.text).replace(/'/g, "\\'");
         const actions = quickPhrasesEditable ? `
-          <span class="dropdown-item-phrase-actions">
+          <span class="dropdown-item-phrase-actions admin-only">
             <span onclick="editQuickPhrase('${p.id}')" title="Edit">✏️</span>
             <span onclick="deleteQuickPhrase('${p.id}')" title="Delete">✕</span>
           </span>
@@ -5102,11 +5140,12 @@ Thank you in advance.</textarea>
           </div>
         `;
       }).join('');
-      const addRow = quickPhrasesEditable ? `<div class="dropdown-item dropdown-item-add" onclick="addQuickPhrase()">+ Add new phrase</div>` : '';
+      const addRow = quickPhrasesEditable ? `<div class="dropdown-item dropdown-item-add admin-only" onclick="addQuickPhrase()">+ Add new phrase</div>` : '';
       menu.innerHTML = rows + addRow;
     }
 
     async function addQuickPhrase() {
+      if (!requireAdmin()) return;
       const text = (prompt('New quick phrase:') || '').trim();
       if (!text) return;
       try {
@@ -5122,6 +5161,7 @@ Thank you in advance.</textarea>
     }
 
     async function editQuickPhrase(id) {
+      if (!requireAdmin()) return;
       const current = quickPhrases.find(p => String(p.id) === String(id));
       if (!current) return;
       const text = (prompt('Edit quick phrase:', current.text) || '').trim();
@@ -5139,6 +5179,7 @@ Thank you in advance.</textarea>
     }
 
     async function deleteQuickPhrase(id) {
+      if (!requireAdmin()) return;
       if (!confirm('Delete this quick phrase for everyone?')) return;
       try {
         const { error } = await supabaseClient.from('quick_phrases').delete().eq('id', id);
@@ -5153,6 +5194,7 @@ Thank you in advance.</textarea>
     }
 
     async function saveComment() {
+      if (!requireAdmin()) return;
       const code = document.getElementById('commentProjectCode').value;
       if (!comments[code]) comments[code] = {};
       comments[code].finance = document.getElementById('financeComment').value;
@@ -5251,6 +5293,7 @@ Thank you in advance.</textarea>
     }
 
     async function saveInvoiceAmountOverride() {
+      if (!requireAdmin()) return;
       const code = document.getElementById('invoiceAmountProjectCode').value;
       const raw = document.getElementById('invoiceAmountManualInput').value;
       const value = raw === '' ? null : parseFloat(raw);
@@ -5281,6 +5324,7 @@ Thank you in advance.</textarea>
     }
 
     async function clearInvoiceAmountOverride() {
+      if (!requireAdmin()) return;
       const code = document.getElementById('invoiceAmountProjectCode').value;
       try {
         const { error } = await supabaseClient.from('invoice_amounts').delete().eq('project_code', code);
@@ -5403,7 +5447,7 @@ Thank you in advance.</textarea>
           <input type="text" class="plan-input" value="${escapeHtml(inst.label || '')}" placeholder="${isFixed ? 'e.g. Change Order #1' : 'Label'}" onchange="updatePlanRow(${i},'label',this.value)">
           <span class="plan-amount-display">${formatCurrency(amount)}</span>
           <span class="plan-invoiced-check">${invoicedCell}</span>
-          <button class="plan-remove-btn" title="Remove" onclick="removePlanInstallmentRow(${i})">✕</button>
+          <button class="plan-remove-btn admin-only" title="Remove" onclick="removePlanInstallmentRow(${i})">✕</button>
         </div>
       `;
     }
@@ -5445,15 +5489,15 @@ Thank you in advance.</textarea>
                   <input type="number" min="0" step="0.01" style="width:100px;" value="${catAmountValue}" onchange="updateCategoryField(${ci},'amount',this.value)">
                   <span style="font-size:11px;color:var(--ink-muted);white-space:nowrap;" title="Share of Project Value minus Change Orders">(${catPctOfBase}%)</span>
                 </div>
-                <select id="planCatTemplateSelect_${cat.id}">${templateOptionsHtml()}</select>
-                <button class="btn" style="padding:7px 12px;background:var(--brass);color:#3d2a00;border:none;border-radius:7px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;" onclick="applyPaymentTemplate('${cat.id}')">Apply</button>
-                <button class="plan-category-remove-btn" title="Remove category and its installments" onclick="removeCategoryRow(${ci})">✕</button>
+                <select id="planCatTemplateSelect_${cat.id}" class="admin-only">${templateOptionsHtml()}</select>
+                <button class="btn admin-only" style="padding:7px 12px;background:var(--brass);color:#3d2a00;border:none;border-radius:7px;font-size:11px;cursor:pointer;font-weight:700;white-space:nowrap;" onclick="applyPaymentTemplate('${cat.id}')">Apply</button>
+                <button class="plan-category-remove-btn admin-only" title="Remove category and its installments" onclick="removeCategoryRow(${ci})">✕</button>
               </div>
               <div class="plan-table-header">
                 <span>%</span><span>Milestone</span><span>Date</span><span>Label</span><span>Amount</span><span>Invoiced</span><span></span>
               </div>
               ${rowsHtml}
-              <button class="btn" style="padding:6px 12px;background:var(--surface);border:1px dashed var(--border);border-radius:7px;font-size:11px;cursor:pointer;color:var(--ink-soft);margin-top:4px;" onclick="addPlanInstallmentRow('${cat.id}')">+ Add Payment Term</button>
+              <button class="btn admin-only" style="padding:6px 12px;background:var(--surface);border:1px dashed var(--border);border-radius:7px;font-size:11px;cursor:pointer;color:var(--ink-soft);margin-top:4px;" onclick="addPlanInstallmentRow('${cat.id}')">+ Add Payment Term</button>
               <div class="plan-category-subtotal" style="color:${subtotalColor};">Category payment terms: ${subtotalText}</div>
             </div>
           `;
@@ -5551,6 +5595,7 @@ Thank you in advance.</textarea>
     }
 
     async function savePaymentPlan() {
+      if (!requireAdmin()) return;
       const code = editingProjectCode;
 
       if (!editingCategories.length && !editingInstallments.some(r => r.amount_type === 'fixed')) {
@@ -5605,6 +5650,7 @@ Thank you in advance.</textarea>
     }
 
     async function clearPaymentPlan() {
+      if (!requireAdmin()) return;
       const code = editingProjectCode;
       try {
         const { error } = await supabaseClient.from('project_payment_terms').delete().eq('project_code', code);
@@ -5658,7 +5704,7 @@ Thank you in advance.</textarea>
               <div style="font-size:12.5px;font-weight:700;color:var(--ink);">${escapeHtml(t.name)}</div>
               <div style="font-size:10.5px;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(summary)}</div>
             </div>
-            <div style="display:flex;gap:12px;flex-shrink:0;">
+            <div class="admin-only" style="display:flex;gap:12px;flex-shrink:0;">
               <button onclick="editTemplate('${t.id}')" style="border:none;background:none;color:var(--navy-700);cursor:pointer;font-size:11.5px;font-weight:600;white-space:nowrap;">Edit</button>
               <button onclick="deleteTemplate('${t.id}')" style="border:none;background:none;color:var(--overdue);cursor:pointer;font-size:11.5px;font-weight:600;white-space:nowrap;">Delete</button>
             </div>
@@ -5742,6 +5788,7 @@ Thank you in advance.</textarea>
     }
 
     async function saveNewTemplate() {
+      if (!requireAdmin()) return;
       const name = document.getElementById('newTemplateName').value.trim();
       if (!name) {
         showToast('Enter a template name', 'error');
@@ -5790,6 +5837,7 @@ Thank you in advance.</textarea>
     }
 
     async function deleteTemplate(id) {
+      if (!requireAdmin()) return;
       if (!confirm('Delete this template? Projects already using it keep their saved payment terms.')) return;
       try {
         const { error } = await supabaseClient.from('payment_term_templates').delete().eq('id', id);
