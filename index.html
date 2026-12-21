@@ -484,6 +484,7 @@
         <button class="btn btn-secondary" id="refreshBtn" onclick="handleRefresh()" title="Hard-reload the app to pick up the latest version and data">⟳ Refresh</button>
         <button class="btn btn-secondary" onclick="handleLogout()">Sign Out</button>
       </div>
+      <button class="btn btn-secondary admin-only" onclick="openAdminAccessModal()">Manage Access</button>
       <button class="btn btn-secondary admin-only" onclick="clearAllData()">Clear</button>
       <button class="btn btn-secondary admin-only" onclick="openImportModal()">Import</button>
     </div>
@@ -1053,6 +1054,30 @@
     </div>
   </div>
 
+  <!-- Manage Access Modal -->
+  <div class="modal" id="adminAccessModal">
+    <div class="modal-content" style="max-width:520px;">
+      <div class="modal-header">
+        <h2>Manage Access</h2>
+        <p>Admins can edit, import and clear data. Everyone else automatically gets view-only access.</p>
+      </div>
+      <div id="adminAccessSchemaWarning" style="display:none;background:var(--overdue-bg);color:var(--overdue);border-radius:8px;padding:10px 12px;font-size:11.5px;font-weight:600;margin-bottom:16px;">
+        ⚠ Setup needed — the app_admins table doesn't exist in this Supabase project yet. Run the setup SQL, then reload this page.
+      </div>
+      <div id="adminAccessListContainer" style="max-height:260px;overflow-y:auto;margin-bottom:18px;"></div>
+      <div class="option-group">
+        <label>Add Admin</label>
+        <div style="display:flex;gap:8px;">
+          <input type="email" id="newAdminEmail" placeholder="name@marineteknik.com" style="flex:1;padding:9px;border:1.5px solid var(--navy-700);border-radius:7px;font-size:12.5px;background:var(--bg);font-family:inherit;" onkeydown="if(event.key==='Enter'){event.preventDefault();addAdminAccess();}">
+          <button class="btn-export" style="padding:9px 16px;" onclick="addAdminAccess()">+ Add</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeAdminAccessModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Payment Term Template Manager Modal -->
   <div class="modal" id="templateManagerModal">
     <div class="modal-content" style="max-width:600px;">
@@ -1357,6 +1382,17 @@ Thank you in advance.</textarea>
     // Supabase REST API directly and bypass this page entirely.
     const ADMIN_EMAILS = ['accounts.receivable@marineteknik.com', 'agnieszka.kubiak@marineteknik.com'];
     let isAdmin = false;
+    let loggedInEmail = '';
+    // Admins added from the "Manage Access" modal (stored in Supabase,
+    // on top of the two permanent ADMIN_EMAILS above which can't be
+    // removed through the UI — a failsafe against locking everyone out).
+    let dynamicAdminEmails = [];
+    let adminManagementEditable = false;
+
+    function computeIsAdmin(email) {
+      const e = (email || '').trim().toLowerCase();
+      return ADMIN_EMAILS.includes(e) || dynamicAdminEmails.includes(e);
+    }
 
     function requireAdmin() {
       if (isAdmin) return true;
@@ -1419,7 +1455,8 @@ Thank you in advance.</textarea>
         const emailEl = document.getElementById('currentUserEmail');
         if (emailEl) emailEl.textContent = session.user.email || '';
 
-        isAdmin = ADMIN_EMAILS.includes((session.user.email || '').trim().toLowerCase());
+        loggedInEmail = session.user.email || '';
+        isAdmin = computeIsAdmin(loggedInEmail);
         document.body.classList.toggle('viewer-mode', !isAdmin);
 
         if (!dataLoadedForSession) {
@@ -1590,6 +1627,9 @@ Thank you in advance.</textarea>
         await loadPaymentTemplates();
         await loadProjectPaymentPlans();
         await loadQuickPhrases();
+        await loadAppAdmins();
+        isAdmin = computeIsAdmin(loggedInEmail);
+        document.body.classList.toggle('viewer-mode', !isAdmin);
         buildTrackerStatusDropdown();
         filterTable();
         updateLastUpdatedTimestamp();
@@ -1765,6 +1805,99 @@ Thank you in advance.</textarea>
         console.error('Quick phrases load error:', e);
         quickPhrases = DEFAULT_QUICK_PHRASES.map(text => ({ id: null, text }));
         quickPhrasesEditable = false;
+      }
+    }
+
+    // Extra admins granted through the "Manage Access" modal, on top of
+    // the two permanent ADMIN_EMAILS. Falls back to just those two if
+    // the app_admins table hasn't been created in Supabase yet.
+    async function loadAppAdmins() {
+      try {
+        const { data, error } = await supabaseClient.from('app_admins').select('email').order('created_at');
+        if (error) throw error;
+        dynamicAdminEmails = (data || []).map(r => (r.email || '').trim().toLowerCase()).filter(Boolean);
+        adminManagementEditable = true;
+      } catch (e) {
+        console.error('App admins load error:', e);
+        dynamicAdminEmails = [];
+        adminManagementEditable = false;
+      }
+    }
+
+    function openAdminAccessModal() {
+      if (!requireAdmin()) return;
+      const warning = document.getElementById('adminAccessSchemaWarning');
+      if (warning) warning.style.display = adminManagementEditable ? 'none' : 'block';
+      renderAdminAccessList();
+      document.getElementById('adminAccessModal').classList.add('active');
+    }
+
+    function closeAdminAccessModal() {
+      document.getElementById('adminAccessModal').classList.remove('active');
+      const input = document.getElementById('newAdminEmail');
+      if (input) input.value = '';
+    }
+
+    function renderAdminAccessList() {
+      const container = document.getElementById('adminAccessListContainer');
+      if (!container) return;
+      const permanentRows = ADMIN_EMAILS.map(email => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink);">${escapeHtml(email)}</div>
+          <span style="font-size:10px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.03em;">Owner</span>
+        </div>
+      `).join('');
+      const dynamicRows = dynamicAdminEmails.map(email => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink);">${escapeHtml(email)}</div>
+          <button onclick="removeAdminAccess('${email.replace(/'/g, "\\'")}')" style="border:none;background:none;color:var(--overdue);cursor:pointer;font-size:11.5px;font-weight:600;white-space:nowrap;">Remove</button>
+        </div>
+      `).join('');
+      container.innerHTML = permanentRows + dynamicRows;
+    }
+
+    async function addAdminAccess() {
+      if (!requireAdmin()) return;
+      const input = document.getElementById('newAdminEmail');
+      const email = (input.value || '').trim().toLowerCase();
+      if (!email) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Enter a valid email address', 'error');
+        return;
+      }
+      if (computeIsAdmin(email)) {
+        showToast('That account is already an admin', 'error');
+        return;
+      }
+      try {
+        const { error } = await supabaseClient.from('app_admins').insert({ email, added_by: loggedInEmail });
+        if (error) throw error;
+        dynamicAdminEmails.push(email);
+        input.value = '';
+        renderAdminAccessList();
+        showToast('✓ Admin added');
+      } catch (e) {
+        console.error('Add admin error:', e);
+        showToast(explainSupabaseError(e, 'Error adding admin'), 'error');
+      }
+    }
+
+    async function removeAdminAccess(email) {
+      if (!requireAdmin()) return;
+      if (ADMIN_EMAILS.includes(email)) {
+        showToast('This account is a permanent admin and can\'t be removed here', 'error');
+        return;
+      }
+      if (!confirm(`Remove admin access for ${email}?`)) return;
+      try {
+        const { error } = await supabaseClient.from('app_admins').delete().eq('email', email);
+        if (error) throw error;
+        dynamicAdminEmails = dynamicAdminEmails.filter(e => e !== email);
+        renderAdminAccessList();
+        showToast('✓ Admin removed');
+      } catch (e) {
+        console.error('Remove admin error:', e);
+        showToast(explainSupabaseError(e, 'Error removing admin'), 'error');
       }
     }
 
